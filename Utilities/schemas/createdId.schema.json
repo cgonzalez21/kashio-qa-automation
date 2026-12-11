@@ -1,0 +1,7 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CreatedId",
+  "type": "object",
+  "required": ["id"],
+  "properties": { "id": { "type": "integer", "minimum": 1 } }
+}
