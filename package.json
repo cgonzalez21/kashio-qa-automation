@@ -1,0 +1,28 @@
+{
+  "name": "kashio-qa-automation",
+  "version": "1.0.0",
+  "description": "API test automation with Playwright + Cucumber + TypeScript, CI/CD on GitHub Actions and performance testing with k6",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "cucumber-js",
+    "test:smoke": "cucumber-js --tags @smoke",
+    "test:regression": "cucumber-js --tags @regression",
+    "test:fakestore": "cucumber-js --tags @fakestore",
+    "test:gorest": "cucumber-js --tags @gorest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@faker-js/faker": "^10.6.0",
+    "@types/node": "^22.0.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "dotenv": "^18.0.10",
+    "playwright": "^1.66.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.0.0"
+  }
+}
