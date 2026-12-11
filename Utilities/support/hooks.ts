@@ -14,5 +14,12 @@ Before(async function (this: ApiWorld) {
 });
 
 After(async function (this: ApiWorld) {
-  await this.requestContext?.dispose();
+  try {
+    // Removes the users the scenario created so every run starts from a clean state.
+    for (const userId of this.goRestUserIdsToCleanUp) {
+      await this.goRestUsers().delete(userId);
+    }
+  } finally {
+    await this.requestContext?.dispose();
+  }
 });
