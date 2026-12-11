@@ -22,6 +22,14 @@ export abstract class BaseApi<TResource> {
     return this.httpClient.send('POST', this.resourcePath, { body: payload });
   }
 
+  /** Sends the body exactly as given, to exercise malformed-payload handling. */
+  createFromRawBody(rawBody: string): Promise<ApiResponse<unknown>> {
+    return this.httpClient.send('POST', this.resourcePath, {
+      body: rawBody,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   replace(id: number | string, payload: unknown): Promise<ApiResponse<TResource>> {
     return this.httpClient.send('PUT', `${this.resourcePath}/${id}`, { body: payload });
   }

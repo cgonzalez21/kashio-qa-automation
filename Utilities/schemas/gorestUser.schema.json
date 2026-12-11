@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GoRestUser",
+  "type": "object",
+  "required": ["id", "name", "email", "gender", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "email": { "type": "string", "format": "email" },
+    "gender": { "enum": ["male", "female"] },
+    "status": { "enum": ["active", "inactive"] }
+  }
+}
