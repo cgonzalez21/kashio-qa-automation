@@ -1,8 +1,23 @@
 import { World, setWorldConstructor, type IWorldOptions } from '@cucumber/cucumber';
 import type { APIRequestContext } from 'playwright';
+import type { BaseApi } from '../../PageObject/Api/BaseApi';
+import { AuthApi } from '../../PageObject/Api/fakestore/AuthApi';
+import { CartsApi } from '../../PageObject/Api/fakestore/CartsApi';
 import { ProductsApi } from '../../PageObject/Api/fakestore/ProductsApi';
+import { UsersApi } from '../../PageObject/Api/fakestore/UsersApi';
+import { GoRestUsersApi } from '../../PageObject/Api/gorest/GoRestUsersApi';
 import { config } from '../config';
 import { HttpClient, type ApiResponse } from '../httpClient';
+
+export type FakeStoreResource = 'products' | 'carts' | 'users';
+export type GoRestCredentials = 'valid' | 'missing' | 'invalid';
+
+interface FakeStoreApis {
+  products: ProductsApi;
+  carts: CartsApi;
+  users: UsersApi;
+  auth: AuthApi;
+}
 
 /**
  * Cucumber context: lives for one scenario and shares the last response,
@@ -10,7 +25,9 @@ import { HttpClient, type ApiResponse } from '../httpClient';
  */
 export class ApiWorld extends World {
   requestContext!: APIRequestContext;
-  products!: ProductsApi;
+  fakeStore!: FakeStoreApis;
+  /** Ids of GoRest users created by the scenario, deleted in the After hook. */
+  readonly goRestUserIdsToCleanUp: number[] = [];
 
   private lastResponse?: ApiResponse;
   private readonly scenarioData = new Map<string, unknown>();
@@ -22,10 +39,27 @@ export class ApiWorld extends World {
   /** Called from the Before hook, once the HTTP context exists. */
   initializeApis(requestContext: APIRequestContext): void {
     this.requestContext = requestContext;
-    const logToReport = (message: string) => this.attach(message, 'text/plain');
+    const fakeStoreClient = new HttpClient(requestContext, config.fakeStoreBaseUrl, this.logToReport);
+    this.fakeStore = {
+      products: new ProductsApi(fakeStoreClient),
+      carts: new CartsApi(fakeStoreClient),
+      users: new UsersApi(fakeStoreClient),
+      auth: new AuthApi(fakeStoreClient),
+    };
+  }
 
-    const fakeStoreClient = new HttpClient(requestContext, config.fakeStoreBaseUrl, logToReport);
-    this.products = new ProductsApi(fakeStoreClient);
+  fakeStoreResource(resource: FakeStoreResource): BaseApi<unknown> {
+    return this.fakeStore[resource] as BaseApi<unknown>;
+  }
+
+  /** Built on demand so only GoRest scenarios require the token. */
+  goRestUsers(credentials: GoRestCredentials = 'valid'): GoRestUsersApi {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (credentials === 'valid') headers.Authorization = `Bearer ${config.goRestToken}`;
+    if (credentials === 'invalid') headers.Authorization = 'Bearer invalid-token';
+    return new GoRestUsersApi(
+      new HttpClient(this.requestContext, config.goRestBaseUrl, this.logToReport, headers),
+    );
   }
 
   set response(response: ApiResponse) {
@@ -49,6 +83,10 @@ export class ApiWorld extends World {
     }
     return this.scenarioData.get(key) as TValue;
   }
+
+  private readonly logToReport = (message: string): void => {
+    this.attach(message, 'text/plain');
+  };
 }
 
 setWorldConstructor(ApiWorld);
