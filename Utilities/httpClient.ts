@@ -52,7 +52,8 @@ export class HttpClient {
         const response = await this.requestContext.fetch(url, {
           method,
           headers,
-          data: options.body,
+          // A string body is sent as raw bytes so Playwright does not re-serialize it.
+          data: typeof options.body === 'string' ? Buffer.from(options.body) : options.body,
           params: options.queryParams,
           failOnStatusCode: false,
           timeout: config.requestTimeoutMs,
