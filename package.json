@@ -13,6 +13,9 @@
     "test:fakestore": "cucumber-js --tags @fakestore",
     "test:gorest": "cucumber-js --tags @gorest",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test:unit": "node --require ts-node/register --test \"tests/unit/**/*.test.ts\"",
     "perf:load": "k6 run performance/tests/load-test-products.js",
     "perf:stress": "k6 run performance/tests/stress-test-users.js",
     "perf:spike": "k6 run performance/tests/spike-test-products.js",
@@ -21,13 +24,19 @@
   },
   "devDependencies": {
     "@cucumber/cucumber": "^13.3.0",
+    "@eslint/js": "^10.0.1",
     "@faker-js/faker": "^10.6.0",
     "@types/node": "^22.0.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "dotenv": "^18.0.10",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
     "playwright": "^1.66.0",
+    "prettier": "^3.10.2",
     "ts-node": "^10.9.2",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "typescript-eslint": "^8.75.0"
   }
 }
