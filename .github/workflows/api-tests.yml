@@ -6,8 +6,9 @@ on:
   pull_request:
     branches: [main, develop]
   schedule:
-    # Nightly regression at 05:00 UTC (00:00 in Lima).
-    - cron: '0 5 * * *'
+    # Regression at 21:00 UTC (16:00 UTC-5). Temporary hour to verify the scheduled trigger;
+    # the nightly hour is 05:00 UTC (00:00 UTC-5).
+    - cron: '0 21 * * *'
   workflow_dispatch:
     inputs:
       tags:
