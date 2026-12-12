@@ -82,7 +82,7 @@ Feature: FakeStoreAPI - Carts
       # A user without carts answers 200 with an empty list.
       | 99999  | 0       |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Create a cart for the user <userId> with product <productId>
     When I create a cart with:
       | userId                | <userId>    |
@@ -105,7 +105,7 @@ Feature: FakeStoreAPI - Carts
       | 1      | 2026-01-15 | 5         | 2        |
       | 3      | 2026-02-01 | 18        | 1        |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Create a cart with the invalid body <body>
     When I create a cart with the raw body '<body>'
     Then the response status code is <status>
@@ -118,7 +118,7 @@ Feature: FakeStoreAPI - Carts
       # Known limitation: an empty object is accepted because the API validates no fields.
       | {}          | 201    | "id"         |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Replace the cart with id <id>
     When I replace the cart with id <id> with:
       | userId                | <userId>    |
@@ -135,7 +135,7 @@ Feature: FakeStoreAPI - Carts
       | 1  | 2      | 2026-03-10 | 9         | 4        |
       | 5  | 4      | 2026-04-22 | 3         | 1        |
 
-  @regression
+  @regression @write
   Scenario Outline: Partially update the <field> of the cart with id <id>
     When I partially update the cart with id <id> with:
       | <field> | <value> |
@@ -148,7 +148,7 @@ Feature: FakeStoreAPI - Carts
       | 1  | userId | 3          |
       | 2  | date   | 2026-05-05 |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Update the non-existent cart with id <id>
     When I replace the cart with id <id> with:
       | userId | <userId> |
@@ -162,7 +162,7 @@ Feature: FakeStoreAPI - Carts
       | 99999 | 3      |
       | 88888 | 1      |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Delete the cart with id <id>
     When I delete the cart with id <id>
     Then the response status code is 200
@@ -178,7 +178,7 @@ Feature: FakeStoreAPI - Carts
       | 1  |
       | 6  |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Delete the non-existent cart with id <id>
     When I delete the cart with id <id>
     Then the response status code is 200

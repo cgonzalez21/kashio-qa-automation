@@ -5,8 +5,7 @@ import type { FakeStoreResource, GoRestCredentials } from './world';
 defineParameterType({
   name: 'resource',
   regexp: /products?|carts?|users?/,
-  transformer: (text: string): FakeStoreResource =>
-    (text.endsWith('s') ? text : `${text}s`) as FakeStoreResource,
+  transformer: (text: string): FakeStoreResource => (text.endsWith('s') ? text : `${text}s`) as FakeStoreResource,
 });
 
 defineParameterType({

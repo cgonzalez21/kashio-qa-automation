@@ -99,7 +99,7 @@ Feature: FakeStoreAPI - Products
       | unknown  |
       | 12345    |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Create the product "<title>"
     When I create a product with:
       | title       | <title>       |
@@ -124,7 +124,7 @@ Feature: FakeStoreAPI - Products
       | Silver Necklace | 149    | Sterling silver necklace | jewelery    | https://example.com/neck.png  |
       | Free Sample     | 0      | Promotional sample item  | electronics | https://example.com/free.png  |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Create a product with the invalid body <body>
     When I create a product with the raw body '<body>'
     Then the response status code is <status>
@@ -137,7 +137,7 @@ Feature: FakeStoreAPI - Products
       # Known limitation: an empty object is accepted because the API validates no fields.
       | {}         | 201    | "id"         |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Replace the product with id <id>
     When I replace the product with id <id> with:
       | title       | <title>       |
@@ -155,7 +155,7 @@ Feature: FakeStoreAPI - Products
       | 1  | Updated Backpack | 99.5  | Updated backpack  | electronics | https://example.com/bag.png  |
       | 20 | Updated T-Shirt  | 12    | Updated cotton T  | jewelery    | https://example.com/tee.png  |
 
-  @regression
+  @regression @write
   Scenario Outline: Partially update the <field> of the product with id <id>
     When I partially update the product with id <id> with:
       | <field> | <value> |
@@ -169,7 +169,7 @@ Feature: FakeStoreAPI - Products
       | 1  | title | Patched Title |
       | 7  | price | 19.75         |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Update a product with the invalid id <id>
     When I replace the product with id <id> with:
       | title | <title> |
@@ -182,7 +182,7 @@ Feature: FakeStoreAPI - Products
       | 99999 | Ghost   | 200    | "id":99999           |
       | abc   | Invalid | 400    | something went wrong |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Delete the product with id <id>
     When I delete the product with id <id>
     Then the response status code is 200
@@ -198,7 +198,7 @@ Feature: FakeStoreAPI - Products
       | 1  |
       | 15 |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Delete a product with the invalid id <id>
     When I delete the product with id <id>
     Then the response status code is <status>

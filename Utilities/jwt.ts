@@ -4,7 +4,7 @@ export interface DecodedJwt {
 }
 
 function decodeSegment(segment: string): Record<string, unknown> {
-  return JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
+  return JSON.parse(Buffer.from(segment, 'base64url').toString('utf8')) as Record<string, unknown>;
 }
 
 /** Decodes a JWT without verifying its signature: enough to inspect which claims it carries. */

@@ -6,7 +6,7 @@ Feature: FakeStoreAPI - Auth
 
   # The credentials below are the public demo accounts published in the API documentation.
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Log in with the valid user "<username>"
     When I log in with username "<username>" and password "<password>"
     Then the response status code is 201
@@ -18,7 +18,7 @@ Feature: FakeStoreAPI - Auth
       | mor_2314 | 83r5^_   |
       | johnd    | m38rmF$  |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Reject the login with <reason>
     When I log in with username "<username>" and password "<password>"
     Then the response status code is <status>
