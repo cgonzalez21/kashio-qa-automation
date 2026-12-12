@@ -48,6 +48,29 @@ Feature: GoRest - Users
       | Ana Torres   | female | active   | ana.torres   | ana.torres.updated   |
       | Luis Ramirez | male   | inactive | luis.ramirez | luis.ramirez.updated |
 
+  # Text must survive the round trip byte for byte: accents, non-Latin scripts and emoji
+  # (4-byte UTF-8) are the usual victims of a wrong charset in the API or its database.
+  @regression @encoding
+  Scenario Outline: Preserve the <script> characters of the name "<name>"
+    Given a unique email with prefix "utf8.check" stored as "email"
+    When I create a GoRest user named "<name>" with gender "female", status "active" and the stored email "email"
+    Then the response status code is 201
+    And the response header "content-type" contains "charset=utf-8"
+    And the response field "name" equals "<name>"
+    And I store the response field "id" as "userId"
+
+    When I request the GoRest user with the stored id "userId"
+    Then the response status code is 200
+    And the response header "content-type" contains "charset=utf-8"
+    And the response field "name" equals "<name>"
+
+    Examples:
+      | script           | name            |
+      | accented Latin   | José Ñandú Peña |
+      | Japanese         | 山田 太郎       |
+      | Cyrillic         | Амина Иванова   |
+      | emoji and umlaut | Zoë 🚀 Müller   |
+
   @regression @negative
   Scenario Outline: Reject the creation of a user with <reason>
     When I create a GoRest user named "<name>" with gender "<gender>", status "<status>" and email "<email>"
