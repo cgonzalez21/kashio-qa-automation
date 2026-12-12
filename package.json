@@ -12,7 +12,10 @@
     "test:regression": "cucumber-js --tags @regression",
     "test:fakestore": "cucumber-js --tags @fakestore",
     "test:gorest": "cucumber-js --tags @gorest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "perf:load": "k6 run performance/tests/load-test-products.js",
+    "perf:stress": "k6 run performance/tests/stress-test-users.js",
+    "perf:spike": "k6 run performance/tests/spike-test-products.js"
   },
   "devDependencies": {
     "@cucumber/cucumber": "^13.3.0",
