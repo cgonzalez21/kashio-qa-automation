@@ -18,7 +18,7 @@ on:
       environment:
         description: 'Target environment'
         required: true
-        default: qa
+        default: dev
         type: choice
         options: [dev, qa, staging, prod]
       parallel:
@@ -41,8 +41,10 @@ jobs:
     name: Cucumber API tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Secrets are scoped per GitHub Environment, so each target keeps its own credentials.
+    environment: ${{ inputs.environment || 'dev' }}
     env:
-      TEST_ENV: ${{ inputs.environment || 'qa' }}
+      TEST_ENV: ${{ inputs.environment || 'dev' }}
       PARALLEL: ${{ inputs.parallel || '4' }}
       # One automatic retry absorbs transient failures of the public APIs;
       # retried scenarios are reported as flaky instead of being hidden.
@@ -76,7 +78,8 @@ jobs:
             pull_request)      tags="@smoke" ;;
             *)                 tags="@regression" ;;
           esac
-          # Secrets are not available to pull requests from forks, so GoRest is skipped there.
+          # The token is missing on pull requests from forks and on environments without
+          # the secret configured; GoRest is skipped there instead of failing the run.
           if [ -z "$GOREST_TOKEN" ]; then
             echo "::warning::GOREST_TOKEN is not available; GoRest scenarios are skipped."
             tags="($tags) and not @gorest"
