@@ -33,6 +33,11 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
       - name: Set up k6
         uses: grafana/setup-k6-action@v1
 
@@ -62,6 +67,12 @@ jobs:
             all)    run_test load-test-products; run_test spike-test-products; run_test stress-test-users ;;
           esac
           echo "FAILED_TESTS=$failed" >> "$GITHUB_ENV"
+
+      # The stress test creates real users in GoRest. They are removed even when the test
+      # fails, so a run never leaves test data behind in the shared account.
+      - name: Delete the users created by the stress test
+        if: always() && (env.TEST_TYPE == 'stress' || env.TEST_TYPE == 'all')
+        run: node scripts/cleanup-gorest-test-users.js
 
       - name: Publish the results summary
         if: always()
