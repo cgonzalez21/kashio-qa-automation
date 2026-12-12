@@ -1,0 +1,101 @@
+name: API Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Nightly regression at 05:00 UTC (00:00 in Lima).
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: 'Cucumber tag expression (e.g. @smoke, "@regression and not @gorest")'
+        required: true
+        default: '@regression'
+        type: string
+      environment:
+        description: 'Target environment'
+        required: true
+        default: qa
+        type: choice
+        options: [dev, qa, staging, prod]
+      parallel:
+        description: 'Number of parallel workers'
+        required: true
+        default: '4'
+        type: choice
+        options: ['1', '2', '4', '8']
+
+# A newer run on the same branch replaces the one still in progress.
+concurrency:
+  group: api-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    name: Cucumber API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_ENV: ${{ inputs.environment || 'qa' }}
+      PARALLEL: ${{ inputs.parallel || '4' }}
+      # One automatic retry absorbs transient failures of the public APIs;
+      # retried scenarios are reported as flaky instead of being hidden.
+      RETRY: '1'
+      GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check the project
+        run: npm run typecheck
+
+      # Pull requests get fast feedback with smoke; pushes and the nightly run the full regression.
+      - name: Select the tags to run
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_TAGS: ${{ inputs.tags }}
+        run: |
+          case "$EVENT_NAME" in
+            workflow_dispatch) tags="$REQUESTED_TAGS" ;;
+            pull_request)      tags="@smoke" ;;
+            *)                 tags="@regression" ;;
+          esac
+          # Secrets are not available to pull requests from forks, so GoRest is skipped there.
+          if [ -z "$GOREST_TOKEN" ]; then
+            echo "::warning::GOREST_TOKEN is not available; GoRest scenarios are skipped."
+            tags="($tags) and not @gorest"
+          fi
+          echo "TAGS=$tags" >> "$GITHUB_ENV"
+          echo "Running tags: $tags"
+
+      - name: Run the API tests
+        run: npm test
+
+      - name: Publish the run summary
+        if: always()
+        run: node scripts/write-job-summary.js >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the Cucumber report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cucumber-report-run-${{ github.run_number }}-${{ github.sha }}
+          path: reports/
+          retention-days: 30
+          if-no-files-found: error
