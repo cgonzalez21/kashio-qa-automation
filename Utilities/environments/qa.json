@@ -2,5 +2,6 @@
   "fakeStoreBaseUrl": "https://fakestoreapi.com",
   "goRestBaseUrl": "https://gorest.co.in/public/v2",
   "requestTimeoutMs": 15000,
-  "requestRetries": 2
+  "requestRetries": 2,
+  "tagFilter": ""
 }

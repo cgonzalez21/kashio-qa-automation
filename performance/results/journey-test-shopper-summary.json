@@ -400,5 +400,12 @@
         "med": 239.482291
       }
     }
-  }
+  },
+  "journeySteps": [
+    "login",
+    "list_products",
+    "view_product",
+    "add_to_cart",
+    "view_cart"
+  ]
 }

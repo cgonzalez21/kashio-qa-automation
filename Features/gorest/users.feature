@@ -7,7 +7,7 @@ Feature: GoRest - Users
   # Emails get a unique suffix at runtime, so reruns and parallel runs never collide.
   # Every user created here is deleted when the scenario ends.
 
-  @smoke @regression @e2e
+  @smoke @regression @e2e @write
   Scenario Outline: User lifecycle for the <gender> <status> user "<name>"
     Given a unique email with prefix "<emailPrefix>" stored as "originalEmail"
     And a unique email with prefix "<updatedEmailPrefix>" stored as "updatedEmail"
@@ -50,7 +50,7 @@ Feature: GoRest - Users
 
   # Text must survive the round trip byte for byte: accents, non-Latin scripts and emoji
   # (4-byte UTF-8) are the usual victims of a wrong charset in the API or its database.
-  @regression @encoding
+  @regression @encoding @write
   Scenario Outline: Preserve the <script> characters of the name "<name>"
     Given a unique email with prefix "utf8.check" stored as "email"
     When I create a GoRest user named "<name>" with gender "female", status "active" and the stored email "email"
@@ -71,7 +71,7 @@ Feature: GoRest - Users
       | Cyrillic         | Амина Иванова   |
       | emoji and umlaut | Zoë 🚀 Müller   |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Reject the creation of a user with <reason>
     When I create a GoRest user named "<name>" with gender "<gender>", status "<status>" and email "<email>"
     Then the response status code is 422
