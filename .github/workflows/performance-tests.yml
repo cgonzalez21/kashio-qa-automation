@@ -1,0 +1,73 @@
+name: Performance Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_type:
+        description: 'Test to run'
+        required: true
+        default: load
+        type: choice
+        options: [load, stress, spike, all]
+  schedule:
+    # Sundays at 02:00 UTC, away from the nightly functional regression.
+    - cron: '0 2 * * 0'
+
+# Performance runs never overlap: parallel runs would distort each other's measurements.
+concurrency:
+  group: performance-tests
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    name: k6 ${{ inputs.test_type || 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TEST_TYPE: ${{ inputs.test_type || 'all' }}
+      GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1
+
+      # A crossed threshold makes k6 exit with an error. Each test still runs and its
+      # result is recorded, and the job fails at the end if any threshold was crossed.
+      - name: Run the performance tests
+        run: |
+          run_test() {
+            echo "::group::k6 $1"
+            k6 run "performance/tests/$1.js" --out "json=performance/results/$1-raw.json" || failed="$failed $1"
+            echo "::endgroup::"
+          }
+          failed=""
+          case "$TEST_TYPE" in
+            load)   run_test load-test-products ;;
+            stress) run_test stress-test-users ;;
+            spike)  run_test spike-test-products ;;
+            all)    run_test load-test-products; run_test spike-test-products; run_test stress-test-users ;;
+          esac
+          echo "FAILED_TESTS=$failed" >> "$GITHUB_ENV"
+
+      - name: Publish the results summary
+        if: always()
+        run: node scripts/write-performance-summary.js >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the k6 results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: performance-results-run-${{ github.run_number }}-${{ github.sha }}
+          path: performance/results/
+          retention-days: 30
+
+      - name: Fail when a threshold was crossed
+        if: env.FAILED_TESTS != ''
+        run: |
+          echo "::error::Thresholds crossed in:$FAILED_TESTS"
+          exit 1
