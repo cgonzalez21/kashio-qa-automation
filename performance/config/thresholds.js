@@ -44,6 +44,18 @@ export const SPIKE_STAGES = [
   { duration: '55s', target: 10 }, // recovery
 ];
 
+// The journey runs at a light, steady load: its goal is to time a complete user flow,
+// not to find the limits of the API.
+export const JOURNEY_START_VUS = 1;
+export const JOURNEY_STAGES = [
+  { duration: '20s', target: 10 }, // ramp up
+  { duration: '1m', target: 10 }, // steady load
+  { duration: '10s', target: 0 }, // ramp down
+];
+
+/** Steps of the shopper journey, in order. Each one is a single request. */
+export const JOURNEY_STEPS = ['login', 'list_products', 'view_product', 'add_to_cart', 'view_cart'];
+
 export function durationToSeconds(duration) {
   const match = /^(\d+)(s|m)$/.exec(duration);
   if (!match) throw new Error(`Unsupported duration "${duration}"`);
@@ -128,3 +140,22 @@ function buildStressThresholds() {
 }
 
 export const STRESS_THRESHOLDS = buildStressThresholds();
+
+/**
+ * Every step must meet the same SLO as an isolated request, and the whole journey may take
+ * at most the sum of its steps. Think time is excluded: it is the user's time, not the API's.
+ */
+function buildJourneyThresholds() {
+  const thresholds = {
+    journey_duration: [`p(95)<${SLO.p95Ms * JOURNEY_STEPS.length}`],
+    journey_completed: ['rate>0.99'],
+    http_req_failed: [`rate<${SLO.maxErrorRate}`, ABORT_WHEN_MOSTLY_FAILING],
+    checks: ['rate>0.99'],
+  };
+  for (const step of JOURNEY_STEPS) {
+    thresholds[`http_req_duration{name:${step}}`] = [`p(95)<${SLO.p95Ms}`];
+  }
+  return thresholds;
+}
+
+export const JOURNEY_THRESHOLDS = buildJourneyThresholds();
