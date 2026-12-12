@@ -7,11 +7,6 @@ const path = require('node:path');
 const RESULTS_DIRECTORY = 'performance/results';
 const SUMMARY_SUFFIX = '-summary.json';
 
-// Must mirror JOURNEY_STEPS in performance/config/thresholds.js.
-const JOURNEY_STEP_ORDER = ['login', 'list_products', 'view_product', 'add_to_cart', 'view_cart'].map(
-  (step) => `http_req_duration{name:${step}}`,
-);
-
 const milliseconds = (value) => `${value.toFixed(0)} ms`;
 const percent = (rate) => `${(rate * 100).toFixed(2)} %`;
 
@@ -53,7 +48,7 @@ if (summaryFiles.length === 0) {
   );
   for (const fileName of summaryFiles) {
     const testName = fileName.replace(SUMMARY_SUFFIX, '');
-    const { metrics } = JSON.parse(fs.readFileSync(path.join(RESULTS_DIRECTORY, fileName), 'utf8'));
+    const { metrics, journeySteps = [] } = JSON.parse(fs.readFileSync(path.join(RESULTS_DIRECTORY, fileName), 'utf8'));
     const blocked = (metrics.bot_protection_challenges?.values.count ?? 0) > 0;
     const crossed = crossedThresholds(metrics);
     lines.push(
@@ -67,15 +62,17 @@ if (summaryFiles.length === 0) {
         percent(metrics.http_req_failed.values.rate),
         blocked ? 'blocked by bot protection' : crossed.length === 0 ? 'passed' : `${crossed.length} crossed`,
         '',
-      ].join(' | ').trim(),
+      ]
+        .join(' | ')
+        .trim(),
     );
     verdicts.push(`- **${testName}:** ${verdict(testName, metrics, blocked, crossed)}`);
-    if (metrics.journey_duration) journeys.push({ testName, metrics });
+    if (metrics.journey_duration) journeys.push({ testName, metrics, journeySteps });
   }
 
   lines.push('', '### What the results mean', '', ...verdicts);
 
-  for (const { testName, metrics } of journeys) {
+  for (const { testName, metrics, journeySteps } of journeys) {
     const journey = metrics.journey_duration.values;
     lines.push(
       '',
@@ -88,14 +85,11 @@ if (summaryFiles.length === 0) {
       '| Step | Typical (median) | P95 | Slowest |',
       '|---|---|---|---|',
     );
-    const stepPrefix = 'http_req_duration{name:';
-    // k6 stores each request's start time nowhere in the summary, so steps are ordered by
-    // the position they hold in the journey: every step waits for the previous one.
-    const steps = Object.entries(metrics).filter(([name]) => name.startsWith(stepPrefix));
-    steps.sort(([first], [second]) => JOURNEY_STEP_ORDER.indexOf(first) - JOURNEY_STEP_ORDER.indexOf(second));
-    for (const [name, metric] of steps) {
+    for (const step of journeySteps) {
+      const metric = metrics[`http_req_duration{name:${step}}`];
+      if (!metric) continue;
       lines.push(
-        `| ${name.slice(stepPrefix.length, -1)} | ${milliseconds(metric.values.med)} | ` +
+        `| ${step} | ${milliseconds(metric.values.med)} | ` +
           `${milliseconds(metric.values['p(95)'])} | ${milliseconds(metric.values.max)} |`,
       );
     }

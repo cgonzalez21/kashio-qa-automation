@@ -39,7 +39,10 @@ const lines = [
   `| ${process.env.TEST_ENV ?? 'qa'} | \`${process.env.TAGS ?? 'all'}\` | ${scenarios.length} | ${passed} | ${failed.length} | ${flaky.length} | ${flakinessRate}% | ${(durationNs / 1e9).toFixed(1)} s |`,
 ];
 
-for (const [title, list] of [['Failed scenarios', failed], ['Flaky scenarios', flaky]]) {
+for (const [title, list] of [
+  ['Failed scenarios', failed],
+  ['Flaky scenarios', flaky],
+]) {
   if (list.length === 0) continue;
   lines.push('', `### ${title}`, '', ...list.map((scenario) => `- ${scenario.name} (\`${scenario.uri}\`)`));
 }

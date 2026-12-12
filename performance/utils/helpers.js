@@ -47,14 +47,17 @@ export function safeJson(response) {
   }
 }
 
+// Each virtual user runs in its own JavaScript runtime, so this flag is per virtual user.
+let unexpectedResponseLogged = false;
+
 /**
  * Logs the first unexpected response of the first virtual user, so a blocked or failing
  * run can be diagnosed from the output without flooding it.
  */
 export function logFirstUnexpectedResponse(response, expectedStatuses) {
   if (exec.vu.idInTest !== 1 || expectedStatuses.includes(response.status)) return;
-  if (logFirstUnexpectedResponse.done) return;
-  logFirstUnexpectedResponse.done = true;
+  if (unexpectedResponseLogged) return;
+  unexpectedResponseLogged = true;
   console.error(
     `unexpected status ${response.status} (${response.error || 'no transport error'}): ` +
       String(response.body).slice(0, 200).replace(/\s+/g, ' '),
@@ -76,12 +79,13 @@ export function currentPhase(phases) {
 /**
  * Builds a handleSummary function that prints the usual report and also saves the full
  * summary as JSON, so results can be versioned and published as a pipeline artifact.
+ * `extraData` is merged into the JSON for facts the report needs and k6 does not record.
  */
-export function summaryWriter(testName) {
+export function summaryWriter(testName, extraData = {}) {
   return function handleSummary(data) {
     return {
       stdout: textSummary(data, { indent: ' ', enableColors: false }),
-      [`performance/results/${testName}-summary.json`]: JSON.stringify(data, null, 2),
+      [`performance/results/${testName}-summary.json`]: JSON.stringify({ ...data, ...extraData }, null, 2),
     };
   };
 }

@@ -1,5 +1,4 @@
 import type { APIRequestContext } from 'playwright';
-import { config } from './config';
 import { formatHttpLog } from './logger';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -24,19 +23,29 @@ export interface ApiResponse<TBody = unknown> {
 
 export type LogSink = (message: string) => void | Promise<void>;
 
+export interface HttpClientOptions {
+  baseUrl: string;
+  /** Time limit of a single attempt. */
+  timeoutMs: number;
+  /** Extra attempts after a network failure, for idempotent methods only. */
+  retries: number;
+  defaultHeaders?: Record<string, string>;
+}
+
 const IDEMPOTENT_METHODS: ReadonlySet<HttpMethod> = new Set(['GET', 'PUT', 'DELETE']);
 const RETRY_BACKOFF_MS = 500;
 
 /**
  * Single HTTP client of the project: wraps Playwright's APIRequestContext,
  * logs every request/response and retries only network failures on idempotent methods.
+ * POST and PATCH are never retried: repeating them could create or change data twice.
+ * Its settings are injected, so the client does not depend on global configuration.
  */
 export class HttpClient {
   constructor(
     private readonly requestContext: APIRequestContext,
-    private readonly baseUrl: string,
+    private readonly options: HttpClientOptions,
     private readonly logSink: LogSink,
-    private readonly defaultHeaders: Record<string, string> = {},
   ) {}
 
   async send<TBody = unknown>(
@@ -44,9 +53,9 @@ export class HttpClient {
     path: string,
     options: RequestOptions = {},
   ): Promise<ApiResponse<TBody>> {
-    const url = `${this.baseUrl}${path}`;
-    const headers = { ...this.defaultHeaders, ...options.headers };
-    const maxAttempts = IDEMPOTENT_METHODS.has(method) ? config.requestRetries + 1 : 1;
+    const url = `${this.options.baseUrl}${path}`;
+    const headers = { ...this.options.defaultHeaders, ...options.headers };
+    const maxAttempts = IDEMPOTENT_METHODS.has(method) ? this.options.retries + 1 : 1;
 
     for (let attempt = 1; ; attempt++) {
       const startedAt = Date.now();
@@ -59,7 +68,7 @@ export class HttpClient {
           params: options.queryParams,
           failOnStatusCode: false,
           maxRedirects: options.maxRedirects,
-          timeout: config.requestTimeoutMs,
+          timeout: this.options.timeoutMs,
         });
         const rawBody = await response.text();
         const apiResponse: ApiResponse<TBody> = {
@@ -72,7 +81,8 @@ export class HttpClient {
         await this.logSink(
           formatHttpLog({
             method,
-            url,
+            // The URL the server answered, so query parameters are part of the evidence.
+            url: response.url(),
             requestHeaders: headers,
             requestBody: options.body,
             status: apiResponse.status,
@@ -89,7 +99,7 @@ export class HttpClient {
           `REQUEST (attempt ${attempt} of ${maxAttempts})\n${method} ${url}\n\nNETWORK ERROR after ${Date.now() - startedAt} ms\n${reason}`,
         );
         if (attempt >= maxAttempts) {
-          throw new Error(`${method} ${url} failed after ${attempt} attempt(s): ${reason}`);
+          throw new Error(`${method} ${url} failed after ${attempt} attempt(s): ${reason}`, { cause: error });
         }
         await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS * attempt));
       }

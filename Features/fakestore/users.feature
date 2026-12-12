@@ -53,7 +53,7 @@ Feature: FakeStoreAPI - Users
       | 0     |
       | 99999 |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Create the user "<username>"
     When I create a user with:
       | email          | <email>     |
@@ -76,7 +76,7 @@ Feature: FakeStoreAPI - Users
       | ana.diaz@example.com | ana.diaz  | Str0ng#Pwd | Ana       | Diaz     | 1-555-010-2000 |
       | luis.paz@example.com | luis.paz  | An0ther#Pw | Luis      | Paz      | 1-555-010-3000 |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Create a user with the invalid body <body>
     When I create a user with the raw body '<body>'
     Then the response status code is <status>
@@ -89,7 +89,7 @@ Feature: FakeStoreAPI - Users
       # Known limitation: an empty object is accepted because the API validates no fields.
       | {}         | 201    | "id"         |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Replace the user with id <id>
     When I replace the user with id <id> with:
       | email          | <email>     |
@@ -108,7 +108,7 @@ Feature: FakeStoreAPI - Users
       | 1  | john.new@example.com  | john.new  | N3w#Passwd | John      | Newman   | 1-555-020-1000 |
       | 5  | kate.new@example.com  | kate.new  | N3w#Secret | Kate      | Newton   | 1-555-020-2000 |
 
-  @regression
+  @regression @write
   Scenario Outline: Partially update the <field> of the user with id <id>
     When I partially update the user with id <id> with:
       | <field> | <value> |
@@ -120,7 +120,7 @@ Feature: FakeStoreAPI - Users
       | 1  | email    | patched@example.com |
       | 3  | username | patched.user        |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Update the non-existent user with id <id>
     When I replace the user with id <id> with:
       | email | <email> |
@@ -133,7 +133,7 @@ Feature: FakeStoreAPI - Users
       | 99999 | ghost@example.com |
       | 88888 | none@example.com  |
 
-  @smoke @regression
+  @smoke @regression @write
   Scenario Outline: Delete the user with id <id>
     When I delete the user with id <id>
     Then the response status code is 200
@@ -149,7 +149,7 @@ Feature: FakeStoreAPI - Users
       | 1  |
       | 8  |
 
-  @regression @negative
+  @regression @negative @write
   Scenario Outline: Delete the non-existent user with id <id>
     When I delete the user with id <id>
     Then the response status code is 200
