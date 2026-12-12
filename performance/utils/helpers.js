@@ -11,7 +11,7 @@ export function uniqueEmail(prefix) {
 }
 
 export function jsonHeaders(token) {
-  const headers = { ...COMMON_HEADERS, 'Content-Type': 'application/json' };
+  const headers = { ...COMMON_HEADERS, 'Content-Type': 'application/json; charset=utf-8' };
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
 }
