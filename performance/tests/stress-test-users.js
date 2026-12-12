@@ -12,7 +12,14 @@ import {
   THINK_TIME_SECONDS,
   vuBucketLabel,
 } from '../config/thresholds.js';
-import { currentPhase, elapsedSeconds, jsonHeaders, summaryWriter, uniqueEmail } from '../utils/helpers.js';
+import {
+  currentPhase,
+  elapsedSeconds,
+  jsonHeaders,
+  safeJson,
+  summaryWriter,
+  uniqueEmail,
+} from '../utils/helpers.js';
 
 const STAGE_PHASES = [
   { name: 'stage_1', endsAtSeconds: 60 }, // 0 -> 50 VUs
@@ -46,40 +53,43 @@ export function setup() {
 let firstRateLimitLogged = false;
 
 export default function () {
-  const activeVus = exec.instance.vusActive;
-  const payload = JSON.stringify({
-    name: 'K6 Stress User',
-    email: uniqueEmail('k6.stress'),
-    gender: 'female',
-    status: 'active',
-  });
+  // The think time runs in "finally" so a failing iteration can never turn into a tight loop.
+  try {
+    const activeVus = exec.instance.vusActive;
+    const payload = JSON.stringify({
+      name: 'K6 Stress User',
+      email: uniqueEmail('k6.stress'),
+      gender: 'female',
+      status: 'active',
+    });
 
-  const response = http.post(`${GOREST_BASE_URL}/users`, payload, {
-    headers: jsonHeaders(__ENV.GOREST_TOKEN),
-    tags: { name: 'create_user', stage: currentPhase(STAGE_PHASES), vus: vuBucketLabel(activeVus) },
-  });
+    const response = http.post(`${GOREST_BASE_URL}/users`, payload, {
+      headers: jsonHeaders(__ENV.GOREST_TOKEN),
+      tags: { name: 'create_user', stage: currentPhase(STAGE_PHASES), vus: vuBucketLabel(activeVus) },
+    });
 
-  const rateLimited = response.status === 429;
-  rateLimitedRate.add(rateLimited);
-  if (response.status === 201) usersCreated.add(1);
-  if (rateLimited) rateLimitedResponses.add(1);
-  if (response.status >= 500) serverErrors.add(1);
+    const rateLimited = response.status === 429;
+    rateLimitedRate.add(rateLimited);
+    if (response.status === 201) usersCreated.add(1);
+    if (rateLimited) rateLimitedResponses.add(1);
+    if (response.status >= 500) serverErrors.add(1);
 
-  // Logged once per virtual user: the earliest line marks when rate limiting began.
-  if (rateLimited && !firstRateLimitLogged) {
-    firstRateLimitLogged = true;
-    console.log(
-      `first 429 for this VU at ${elapsedSeconds().toFixed(1)} s with ${activeVus} active VUs ` +
-        `(limit ${response.headers['X-Ratelimit-Limit']}, retry-after ${response.headers['Retry-After']})`,
-    );
+    // Logged once per virtual user: the earliest line marks when rate limiting began.
+    if (rateLimited && !firstRateLimitLogged) {
+      firstRateLimitLogged = true;
+      console.log(
+        `first 429 for this VU at ${elapsedSeconds().toFixed(1)} s with ${activeVus} active VUs ` +
+          `(limit ${response.headers['X-Ratelimit-Limit']}, retry-after ${response.headers['Retry-After']})`,
+      );
+    }
+
+    check(response, {
+      'status is 201 or 429': (res) => res.status === 201 || res.status === 429,
+      'created user has an id': (res) => res.status !== 201 || (safeJson(res) || {}).id > 0,
+    });
+  } finally {
+    sleep(THINK_TIME_SECONDS);
   }
-
-  check(response, {
-    'status is 201 or 429': (res) => res.status === 201 || res.status === 429,
-    'created user has an id': (res) => res.status !== 201 || res.json('id') > 0,
-  });
-
-  sleep(THINK_TIME_SECONDS);
 }
 
 export const handleSummary = summaryWriter('stress-test-users');

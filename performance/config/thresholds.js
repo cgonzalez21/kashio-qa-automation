@@ -65,9 +65,15 @@ export function minimumThroughput(startVus, stages) {
   return Math.floor(averageVus(startVus, stages) / slowestIterationSeconds);
 }
 
+/**
+ * Stops the test early when most requests fail (for example, when the target blocks the
+ * load generator): there is nothing to measure and no reason to keep sending traffic.
+ */
+const ABORT_WHEN_MOSTLY_FAILING = { threshold: 'rate<0.5', abortOnFail: true, delayAbortEval: '15s' };
+
 export const LOAD_THRESHOLDS = {
   http_req_duration: [`p(95)<${SLO.p95Ms}`],
-  http_req_failed: [`rate<${SLO.maxErrorRate}`],
+  http_req_failed: [`rate<${SLO.maxErrorRate}`, ABORT_WHEN_MOSTLY_FAILING],
   http_reqs: [`rate>${minimumThroughput(LOAD_START_VUS, LOAD_STAGES)}`],
   checks: ['rate>0.99'],
 };
@@ -75,7 +81,7 @@ export const LOAD_THRESHOLDS = {
 // A spike is allowed to be slower than normal load, but it must not start failing.
 export const SPIKE_THRESHOLDS = {
   http_req_duration: ['p(95)<1000'],
-  http_req_failed: [`rate<${SLO.maxErrorRate}`],
+  http_req_failed: [`rate<${SLO.maxErrorRate}`, ABORT_WHEN_MOSTLY_FAILING],
   'http_req_duration{phase:recovery}': [`p(95)<${SLO.p95Ms}`],
   'http_req_duration{phase:baseline}': [`p(95)<${SLO.p95Ms}`],
   'http_req_duration{phase:spike}': ['p(95)<1000'],

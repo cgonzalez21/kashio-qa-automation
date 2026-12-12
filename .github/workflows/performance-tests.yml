@@ -45,6 +45,8 @@ jobs:
             k6 run "performance/tests/$1.js" --out "json=performance/results/$1-raw.json" || failed="$failed $1"
             echo "::endgroup::"
           }
+          # Results committed from local runs are removed so the summary shows only this run.
+          rm -f performance/results/*-summary.json
           failed=""
           case "$TEST_TYPE" in
             load)   run_test load-test-products ;;
