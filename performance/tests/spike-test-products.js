@@ -3,13 +3,15 @@
 import { check, sleep } from 'k6';
 import http from 'k6/http';
 import {
+  COMMON_HEADERS,
   FAKESTORE_BASE_URL,
   SPIKE_STAGES,
   SPIKE_START_VUS,
   SPIKE_THRESHOLDS,
   THINK_TIME_SECONDS,
+  USER_AGENT,
 } from '../config/thresholds.js';
-import { currentPhase, logFirstUnexpectedResponse, safeJson, summaryWriter } from '../utils/helpers.js';
+import { abortIfChallenged, currentPhase, logFirstUnexpectedResponse, safeJson, summaryWriter } from '../utils/helpers.js';
 
 const SPIKE_PHASES = [
   { name: 'baseline', endsAtSeconds: 30 },
@@ -26,6 +28,7 @@ export const options = {
       gracefulRampDown: '5s',
     },
   },
+  userAgent: USER_AGENT,
   thresholds: SPIKE_THRESHOLDS,
 };
 
@@ -33,8 +36,10 @@ export default function () {
   // The think time runs in "finally" so a failing iteration can never turn into a tight loop.
   try {
     const response = http.get(`${FAKESTORE_BASE_URL}/products`, {
+      headers: COMMON_HEADERS,
       tags: { name: 'list_products', phase: currentPhase(SPIKE_PHASES) },
     });
+    abortIfChallenged(response);
     logFirstUnexpectedResponse(response, [200]);
 
     check(response, {

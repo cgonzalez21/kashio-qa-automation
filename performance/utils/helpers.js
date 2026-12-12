@@ -1,5 +1,9 @@
 import { textSummary } from 'https://jslib.k6.io/k6-summary/0.1.0/index.js';
 import exec from 'k6/execution';
+import { Counter } from 'k6/metrics';
+import { COMMON_HEADERS } from '../config/thresholds.js';
+
+const botProtectionChallenges = new Counter('bot_protection_challenges');
 
 /** Email that never repeats: test start time + virtual user + iteration. */
 export function uniqueEmail(prefix) {
@@ -7,9 +11,31 @@ export function uniqueEmail(prefix) {
 }
 
 export function jsonHeaders(token) {
-  const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  const headers = { ...COMMON_HEADERS, 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
+}
+
+/** True when the response is a bot-protection challenge page instead of the API's answer. */
+export function isBotProtectionChallenge(response) {
+  return (
+    response.headers['Cf-Mitigated'] === 'challenge' ||
+    (response.status === 403 && String(response.body).includes('Just a moment'))
+  );
+}
+
+/**
+ * Stops the whole test when the target challenges the load generator. A challenge says
+ * nothing about the API's performance, so the run ends as "blocked" (exit code 108)
+ * instead of reporting misleading numbers or sending traffic that will be refused.
+ */
+export function abortIfChallenged(response) {
+  if (!isBotProtectionChallenge(response)) return;
+  botProtectionChallenges.add(1);
+  exec.test.abort(
+    `Blocked by the target's bot protection (status ${response.status}). ` +
+      'Run this test from a network the target accepts, such as a local or self-hosted runner.',
+  );
 }
 
 /** Parses the body as JSON and returns undefined, instead of throwing, when it is not JSON. */
