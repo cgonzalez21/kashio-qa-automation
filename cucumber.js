@@ -2,6 +2,8 @@
 // same command works locally, in Docker and in CI.
 const parallel = Number(process.env.PARALLEL ?? 1);
 const tags = process.env.TAGS;
+// Extra attempts for a failed scenario; a scenario that passes on retry is reported as flaky.
+const retry = Number(process.env.RETRY ?? 0);
 
 module.exports = {
   default: {
@@ -16,5 +18,6 @@ module.exports = {
     ],
     ...(tags ? { tags } : {}),
     ...(parallel > 1 ? { parallel } : {}),
+    ...(retry > 0 ? { retry } : {}),
   },
 };
