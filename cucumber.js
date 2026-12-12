@@ -10,6 +10,8 @@ module.exports = {
     paths: ['Features/**/*.feature'],
     requireModule: ['ts-node/register'],
     require: ['Utilities/support/**/*.ts', 'StepsDefinitions/**/*.ts'],
+    // Random order proves scenarios do not depend on each other; the seed is printed to reproduce a run.
+    order: 'random',
     format: [
       'progress',
       'summary',
