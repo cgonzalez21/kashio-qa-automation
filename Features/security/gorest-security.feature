@@ -4,32 +4,32 @@ Feature: GoRest - Authentication, authorization and transport security
   We want to verify who can act on the API and how credentials travel
   So that a missing, forged or intercepted token cannot be used to change data
 
-  @regression @negative @authentication
+  @regression @negative @authentication @write
   Scenario Outline: Reject the creation of a user with <credentials> credentials
     Given a unique email with prefix "<emailPrefix>" stored as "email"
-    When I create a GoRest user named "<name>" with the stored email "email" using <credentials> credentials
+    When I create a GoRest user named "<name>" with gender "<gender>", status "<status>" and the stored email "email" using <credentials> credentials
     Then the response status code is 401
     And the response matches the "gorestMessage" schema
     And the response field "message" equals "<message>"
 
     Examples:
-      | credentials  | name    | emailPrefix   | message               |
-      | missing      | QA User | no.token      | Authentication failed |
-      | invalid      | QA User | invalid.token | Invalid token         |
+      | credentials  | name    | gender | status   | emailPrefix   | message               |
+      | missing      | QA User | female | active   | no.token      | Authentication failed |
+      | invalid      | QA User | male   | inactive | invalid.token | Invalid token         |
       # A valid token with one extra character: integrity of the credential is enforced.
-      | tampered     | QA User | tampered      | Invalid token         |
-      | basic-scheme | QA User | basic.scheme  | Invalid token         |
-      | schemeless   | QA User | no.scheme     | Invalid token         |
+      | tampered     | QA User | female | active   | tampered      | Invalid token         |
+      | basic-scheme | QA User | male   | active   | basic.scheme  | Invalid token         |
+      | schemeless   | QA User | female | inactive | no.scheme     | Invalid token         |
 
   # Authorization: a user created with our token is private to it. An anonymous client
   # gets 404 (the resource is hidden, so its existence is not leaked) and the data is intact.
-  @regression @negative @authorization
+  @regression @negative @authorization @write
   Scenario Outline: An anonymous client cannot <action> a user owned by another token
     Given a unique email with prefix "<emailPrefix>" stored as "email"
     When I create a GoRest user named "<name>" with gender "female", status "active" and the stored email "email"
     Then the response status code is 201
     And I store the response field "id" as "userId"
-    When I try to <action> the GoRest user with the stored id "userId" using missing credentials
+    When I try to <attempt> the GoRest user with the stored id "userId" using missing credentials
     Then the response status code is 404
     And the response field "message" equals "Resource not found"
     When I request the GoRest user with the stored id "userId"
@@ -37,10 +37,10 @@ Feature: GoRest - Authentication, authorization and transport security
     And the response field "name" equals "<name>"
 
     Examples:
-      | action | name          | emailPrefix   |
-      | read   | Private Read  | authz.read    |
-      | update | Private Write | authz.update  |
-      | delete | Private Erase | authz.delete  |
+      | action | attempt                         | name          | emailPrefix  |
+      | read   | read                            | Private Read  | authz.read   |
+      | update | rename to "Changed By Intruder" | Private Write | authz.update |
+      | delete | delete                          | Private Erase | authz.delete |
 
   @regression @transport
   Scenario Outline: Responses carry the security header <header>
