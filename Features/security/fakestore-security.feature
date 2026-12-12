@@ -9,7 +9,7 @@ Feature: FakeStoreAPI - Authentication and security findings
   # fixed, which is the signal to turn them into a positive security check.
 
   # Non-repudiation: the token is signed and bound to one identity and one issue time.
-  @smoke @regression @authentication
+  @smoke @regression @authentication @write
   Scenario Outline: The token of "<username>" is signed and identifies its owner
     When I log in with username "<username>" and password "<password>"
     Then the response status code is 201
@@ -25,7 +25,7 @@ Feature: FakeStoreAPI - Authentication and security findings
       | johnd    | m38rmF$  |
 
   # A stolen token (from local storage, a log or a proxy) can be replayed forever.
-  @regression @finding @authentication
+  @regression @finding @authentication @write
   Scenario Outline: Finding - the token of "<username>" never expires
     When I log in with username "<username>" and password "<password>"
     Then the response status code is 201
@@ -35,7 +35,7 @@ Feature: FakeStoreAPI - Authentication and security findings
       | username | password |
       | mor_2314 | 83r5^_   |
 
-  @regression @finding @brute-force
+  @regression @finding @brute-force @write
   Scenario Outline: Finding - <attempts> failed logins do not lock or throttle "<username>"
     When I attempt to log in <attempts> times as "<username>" with wrong passwords
     Then every login attempt was answered with status 401
@@ -46,7 +46,7 @@ Feature: FakeStoreAPI - Authentication and security findings
       | attempts | username | password |
       | 5        | mor_2314 | 83r5^_   |
 
-  @regression @finding @authorization
+  @regression @finding @authorization @write
   Scenario Outline: Finding - an anonymous client can delete the <resource> with id <id>
     When I delete the <resource> with id <id>
     Then the response status code is 200
