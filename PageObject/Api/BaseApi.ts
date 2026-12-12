@@ -14,6 +14,11 @@ export abstract class BaseApi<TResource> {
     return this.httpClient.send('GET', this.resourcePath, { queryParams });
   }
 
+  /** Requests the list without following redirects, to inspect how the server redirects. */
+  listWithoutFollowingRedirects(): Promise<ApiResponse<unknown>> {
+    return this.httpClient.send('GET', this.resourcePath, { maxRedirects: 0 });
+  }
+
   getById(id: number | string): Promise<ApiResponse<TResource>> {
     return this.httpClient.send('GET', `${this.resourcePath}/${id}`);
   }
