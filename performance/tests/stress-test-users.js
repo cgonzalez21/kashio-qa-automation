@@ -10,9 +10,11 @@ import {
   STRESS_STAGES,
   STRESS_THRESHOLDS,
   THINK_TIME_SECONDS,
+  USER_AGENT,
   vuBucketLabel,
 } from '../config/thresholds.js';
 import {
+  abortIfChallenged,
   currentPhase,
   elapsedSeconds,
   jsonHeaders,
@@ -41,6 +43,7 @@ export const options = {
       gracefulRampDown: '5s',
     },
   },
+  userAgent: USER_AGENT,
   thresholds: STRESS_THRESHOLDS,
 };
 
@@ -67,6 +70,8 @@ export default function () {
       headers: jsonHeaders(__ENV.GOREST_TOKEN),
       tags: { name: 'create_user', stage: currentPhase(STAGE_PHASES), vus: vuBucketLabel(activeVus) },
     });
+
+    abortIfChallenged(response);
 
     const rateLimited = response.status === 429;
     rateLimitedRate.add(rateLimited);

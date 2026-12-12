@@ -36,14 +36,21 @@ jobs:
       - name: Set up k6
         uses: grafana/setup-k6-action@v1
 
-      # A crossed threshold makes k6 exit with an error. Each test still runs and its
-      # result is recorded, and the job fails at the end if any threshold was crossed.
+      # Each test runs and records its result even if a previous one failed. Exit code 108
+      # means the target's bot protection refused the load generator: that run is reported
+      # as blocked, not as a performance failure. Any other error fails the job at the end.
       - name: Run the performance tests
         run: |
           run_test() {
             echo "::group::k6 $1"
-            k6 run "performance/tests/$1.js" --out "json=performance/results/$1-raw.json" || failed="$failed $1"
+            code=0
+            k6 run "performance/tests/$1.js" --out "json=performance/results/$1-raw.json" || code=$?
             echo "::endgroup::"
+            if [ "$code" -eq 108 ]; then
+              echo "::warning::$1 was blocked by the target's bot protection; no performance data was collected."
+            elif [ "$code" -ne 0 ]; then
+              failed="$failed $1"
+            fi
           }
           # Results committed from local runs are removed so the summary shows only this run.
           rm -f performance/results/*-summary.json

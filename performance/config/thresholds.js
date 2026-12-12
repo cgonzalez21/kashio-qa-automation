@@ -3,6 +3,16 @@
 export const FAKESTORE_BASE_URL = __ENV.FAKESTORE_BASE_URL || 'https://fakestoreapi.com';
 export const GOREST_BASE_URL = __ENV.GOREST_BASE_URL || 'https://gorest.co.in/public/v2';
 
+/**
+ * The load generator identifies itself honestly instead of imitating a browser, and
+ * accepts compressed responses like any real client does.
+ */
+export const USER_AGENT = __ENV.K6_USER_AGENT || 'qa-automation-k6-load-test/1.0';
+export const COMMON_HEADERS = { Accept: 'application/json', 'Accept-Encoding': 'gzip, br' };
+
+/** k6 exit code used when the target's bot protection refuses the load generator. */
+export const BLOCKED_EXIT_CODE = 108;
+
 /** Pause between iterations of a virtual user, simulating a person reading the page. */
 export const THINK_TIME_SECONDS = 1;
 

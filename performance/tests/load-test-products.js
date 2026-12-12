@@ -3,14 +3,16 @@
 import { check, sleep } from 'k6';
 import http from 'k6/http';
 import {
+  COMMON_HEADERS,
   FAKESTORE_BASE_URL,
   LOAD_STAGES,
   LOAD_START_VUS,
   LOAD_THRESHOLDS,
   SLO,
   THINK_TIME_SECONDS,
+  USER_AGENT,
 } from '../config/thresholds.js';
-import { logFirstUnexpectedResponse, safeJson, summaryWriter } from '../utils/helpers.js';
+import { abortIfChallenged, logFirstUnexpectedResponse, safeJson, summaryWriter } from '../utils/helpers.js';
 
 export const options = {
   scenarios: {
@@ -21,13 +23,18 @@ export const options = {
       gracefulRampDown: '5s',
     },
   },
+  userAgent: USER_AGENT,
   thresholds: LOAD_THRESHOLDS,
 };
 
 export default function () {
   // The think time runs in "finally" so a failing iteration can never turn into a tight loop.
   try {
-    const response = http.get(`${FAKESTORE_BASE_URL}/products`, { tags: { name: 'list_products' } });
+    const response = http.get(`${FAKESTORE_BASE_URL}/products`, {
+      headers: COMMON_HEADERS,
+      tags: { name: 'list_products' },
+    });
+    abortIfChallenged(response);
     logFirstUnexpectedResponse(response, [200]);
 
     check(response, {
