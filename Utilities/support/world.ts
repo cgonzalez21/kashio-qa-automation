@@ -9,6 +9,9 @@ import { GoRestUsersApi } from '../../PageObject/Api/gorest/GoRestUsersApi';
 import { config } from '../config';
 import { HttpClient, type ApiResponse } from '../httpClient';
 
+/** Key under which steps store the last payload they sent, to compare it with the response. */
+export const SENT_PAYLOAD_KEY = 'payload';
+
 export type FakeStoreResource = 'products' | 'carts' | 'users';
 export type GoRestCredentials = 'valid' | 'missing' | 'invalid' | 'tampered' | 'basic-scheme' | 'schemeless';
 
@@ -39,7 +42,7 @@ export class ApiWorld extends World {
   /** Called from the Before hook, once the HTTP context exists. */
   initializeApis(requestContext: APIRequestContext): void {
     this.requestContext = requestContext;
-    const fakeStoreClient = new HttpClient(requestContext, config.fakeStoreBaseUrl, this.logToReport);
+    const fakeStoreClient = this.buildHttpClient(config.fakeStoreBaseUrl);
     this.fakeStore = {
       products: new ProductsApi(fakeStoreClient),
       carts: new CartsApi(fakeStoreClient),
@@ -48,8 +51,20 @@ export class ApiWorld extends World {
     };
   }
 
+  /** The API Object of a resource named in a step; steps only need its shared CRUD operations. */
   fakeStoreResource(resource: FakeStoreResource): BaseApi<unknown> {
-    return this.fakeStore[resource] as BaseApi<unknown>;
+    return this.fakeStore[resource];
+  }
+
+  /** Stores the payload a step is about to send, so a later step can compare it with the response. */
+  rememberSentPayload<TPayload>(payload: TPayload): TPayload {
+    this.remember(SENT_PAYLOAD_KEY, payload);
+    return payload;
+  }
+
+  /** Adds a note to the scenario in the HTML report. */
+  note(message: string): void {
+    this.attach(message, 'text/plain');
   }
 
   /** Built on demand so only GoRest scenarios require the token. */
@@ -57,7 +72,15 @@ export class ApiWorld extends World {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     const authorization = this.buildGoRestAuthorization(credentials);
     if (authorization) headers.Authorization = authorization;
-    return new GoRestUsersApi(new HttpClient(this.requestContext, baseUrl, this.logToReport, headers));
+    return new GoRestUsersApi(this.buildHttpClient(baseUrl, headers));
+  }
+
+  private buildHttpClient(baseUrl: string, defaultHeaders?: Record<string, string>): HttpClient {
+    return new HttpClient(
+      this.requestContext,
+      { baseUrl, defaultHeaders, timeoutMs: config.requestTimeoutMs, retries: config.requestRetries },
+      this.logToReport,
+    );
   }
 
   private buildGoRestAuthorization(credentials: GoRestCredentials): string | undefined {
