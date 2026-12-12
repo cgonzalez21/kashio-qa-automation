@@ -1,7 +1,7 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import { faker } from '@faker-js/faker';
 import assert from 'node:assert/strict';
-import type { GoRestUser, NewGoRestUser } from '../PageObject/Api/gorest/GoRestUsersApi';
+import type { GoRestUser, GoRestUserPayload } from '../PageObject/Api/gorest/GoRestUsersApi';
 import type { ApiWorld, GoRestCredentials } from '../Utilities/support/world';
 
 /** Timestamp plus a random suffix keeps the email unique across parallel runs and reruns. */
@@ -9,46 +9,53 @@ function buildUniqueEmail(prefix: string): string {
   return `${prefix}.${Date.now()}.${faker.string.alphanumeric(6).toLowerCase()}@example.com`;
 }
 
-async function createUser(world: ApiWorld, user: NewGoRestUser, credentials: GoRestCredentials = 'valid') {
-  world.remember('payload', user);
-  world.response = await world.goRestUsers(credentials).create(user);
+async function createUser(world: ApiWorld, user: GoRestUserPayload, credentials: GoRestCredentials = 'valid') {
+  world.response = await world.goRestUsers(credentials).create(world.rememberSentPayload(user));
   // Registered as soon as it exists so the After hook cleans it up even if a later step fails.
   if (world.response.status === 201) {
     world.goRestUserIdsToCleanUp.push((world.response.body as GoRestUser).id);
   }
 }
 
-Given('a unique email with prefix {string} stored as {string}', function (this: ApiWorld, prefix: string, storedKey: string) {
-  this.remember(storedKey, buildUniqueEmail(prefix));
-});
+Given(
+  'a unique email with prefix {string} stored as {string}',
+  function (this: ApiWorld, prefix: string, storedKey: string) {
+    this.remember(storedKey, buildUniqueEmail(prefix));
+  },
+);
 
 When(
   'I create a GoRest user named {string} with gender {string}, status {string} and the stored email {string}',
   async function (this: ApiWorld, name: string, gender: string, status: string, storedKey: string) {
-    await createUser(this, { name, gender, status, email: this.recall<string>(storedKey) } as NewGoRestUser);
+    await createUser(this, { name, gender, status, email: this.recall<string>(storedKey) });
   },
 );
 
 When(
   'I create a GoRest user named {string} with gender {string}, status {string} and email {string}',
   async function (this: ApiWorld, name: string, gender: string, status: string, email: string) {
-    await createUser(this, { name, gender, status, email } as NewGoRestUser);
+    await createUser(this, { name, gender, status, email });
   },
 );
 
 When(
-  'I create a GoRest user named {string} with the stored email {string} using {credentials} credentials',
-  async function (this: ApiWorld, name: string, storedKey: string, credentials: GoRestCredentials) {
-    const user = { name, gender: 'female', status: 'active', email: this.recall<string>(storedKey) } as NewGoRestUser;
-    await createUser(this, user, credentials);
+  'I create a GoRest user named {string} with gender {string}, status {string} and the stored email {string} using {credentials} credentials',
+  async function (
+    this: ApiWorld,
+    name: string,
+    gender: string,
+    status: string,
+    storedKey: string,
+    credentials: GoRestCredentials,
+  ) {
+    await createUser(this, { name, gender, status, email: this.recall<string>(storedKey) }, credentials);
   },
 );
 
 When(
   'I update the email of the GoRest user with the stored id {string} to the stored email {string}',
   async function (this: ApiWorld, storedIdKey: string, storedEmailKey: string) {
-    const payload = { email: this.recall<string>(storedEmailKey) };
-    this.remember('payload', payload);
+    const payload = this.rememberSentPayload({ email: this.recall<string>(storedEmailKey) });
     this.response = await this.goRestUsers().update(this.recall<number>(storedIdKey), payload);
   },
 );

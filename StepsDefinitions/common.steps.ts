@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { findSubsetMismatches } from '../Utilities/objectMatcher';
 import { getByPath } from '../Utilities/objectPath';
 import { findSchemaErrors } from '../Utilities/schemaValidator';
-import type { ApiWorld } from '../Utilities/support/world';
+import { SENT_PAYLOAD_KEY, type ApiWorld } from '../Utilities/support/world';
 
 function responseList(world: ApiWorld): unknown[] {
   const body = world.response.body;
@@ -36,9 +36,14 @@ Then('the response matches the {string} schema', function (this: ApiWorld, schem
   assert.deepEqual(errors, [], `The response does not match the "${schemaName}" schema`);
 });
 
-Then('the response field {string} equals {string}', function (this: ApiWorld, fieldPath: string, expectedValue: string) {
-  assert.equal(String(getByPath(this.response.body, fieldPath)), expectedValue);
-});
+// Values are compared as text because every feature cell is text; the JSON types of the
+// response are enforced separately by the schema steps.
+Then(
+  'the response field {string} equals {string}',
+  function (this: ApiWorld, fieldPath: string, expectedValue: string) {
+    assert.equal(String(getByPath(this.response.body, fieldPath)), expectedValue);
+  },
+);
 
 Then(
   'the response field {string} equals the stored {string}',
@@ -53,7 +58,7 @@ Then('the response field {string} is a positive integer', function (this: ApiWor
 });
 
 Then('the response reflects the sent payload', function (this: ApiWorld) {
-  const mismatches = findSubsetMismatches(this.recall('payload'), this.response.body);
+  const mismatches = findSubsetMismatches(this.recall(SENT_PAYLOAD_KEY), this.response.body);
   assert.deepEqual(mismatches, [], 'The response does not reflect the sent payload');
 });
 
@@ -69,11 +74,14 @@ Then('the response body contains the text {string}', function (this: ApiWorld, e
   );
 });
 
-Then('I store the response field {string} as {string}', function (this: ApiWorld, fieldPath: string, storedKey: string) {
-  const value = getByPath(this.response.body, fieldPath);
-  assert.notEqual(value, undefined, `The response has no "${fieldPath}" field to store`);
-  this.remember(storedKey, value);
-});
+Then(
+  'I store the response field {string} as {string}',
+  function (this: ApiWorld, fieldPath: string, storedKey: string) {
+    const value = getByPath(this.response.body, fieldPath);
+    assert.notEqual(value, undefined, `The response has no "${fieldPath}" field to store`);
+    this.remember(storedKey, value);
+  },
+);
 
 Then('the response is a list with at least {int} item(s)', function (this: ApiWorld, minimumItems: number) {
   const items = responseList(this);
@@ -105,14 +113,11 @@ Then(
   },
 );
 
-Then(
-  'the list is sorted by {string} in {word} order',
-  function (this: ApiWorld, fieldPath: string, order: string) {
-    const values = responseList(this).map((item) => Number(getByPath(item, fieldPath)));
-    const sorted = [...values].sort((a, b) => (order === 'desc' ? b - a : a - b));
-    assert.deepEqual(values, sorted, `The list is not sorted by "${fieldPath}" in ${order} order`);
-  },
-);
+Then('the list is sorted by {string} in {word} order', function (this: ApiWorld, fieldPath: string, order: string) {
+  const values = responseList(this).map((item) => Number(getByPath(item, fieldPath)));
+  const sorted = [...values].sort((a, b) => (order === 'desc' ? b - a : a - b));
+  assert.deepEqual(values, sorted, `The list is not sorted by "${fieldPath}" in ${order} order`);
+});
 
 Then(
   'every item in the list has the date {string} between {string} and {string}',

@@ -21,7 +21,7 @@ on:
         required: true
         default: qa
         type: choice
-        options: [qa, staging]
+        options: [dev, qa, staging, prod]
       parallel:
         description: 'Number of parallel workers'
         required: true
@@ -65,8 +65,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Static checks run first: they are the cheapest feedback and need no network.
       - name: Type-check the project
         run: npm run typecheck
+
+      - name: Lint and check formatting
+        run: npm run lint
+
+      - name: Run the unit tests of the helpers
+        run: npm run test:unit
 
       # Pull requests get fast feedback with smoke; pushes and the nightly run the full regression.
       - name: Select the tags to run

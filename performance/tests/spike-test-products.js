@@ -11,7 +11,13 @@ import {
   THINK_TIME_SECONDS,
   USER_AGENT,
 } from '../config/thresholds.js';
-import { abortIfChallenged, currentPhase, logFirstUnexpectedResponse, safeJson, summaryWriter } from '../utils/helpers.js';
+import {
+  abortIfChallenged,
+  currentPhase,
+  logFirstUnexpectedResponse,
+  safeJson,
+  summaryWriter,
+} from '../utils/helpers.js';
 
 const SPIKE_PHASES = [
   { name: 'baseline', endsAtSeconds: 30 },

@@ -22,9 +22,12 @@ When(
   },
 );
 
-When('I request the {resource} with id {word}', async function (this: ApiWorld, resource: FakeStoreResource, id: string) {
-  this.response = await this.fakeStoreResource(resource).getById(id);
-});
+When(
+  'I request the {resource} with id {word}',
+  async function (this: ApiWorld, resource: FakeStoreResource, id: string) {
+    this.response = await this.fakeStoreResource(resource).getById(id);
+  },
+);
 
 When(
   'I request the {resource} with the stored id {string}',
@@ -34,8 +37,7 @@ When(
 );
 
 When('I create a {resource} with:', async function (this: ApiWorld, resource: FakeStoreResource, table: DataTable) {
-  const payload = buildPayload(table);
-  this.remember('payload', payload);
+  const payload = this.rememberSentPayload(buildPayload(table));
   this.response = await this.fakeStoreResource(resource).create(payload);
 });
 
@@ -49,8 +51,7 @@ When(
 When(
   'I replace the {resource} with id {word} with:',
   async function (this: ApiWorld, resource: FakeStoreResource, id: string, table: DataTable) {
-    const payload = buildPayload(table);
-    this.remember('payload', payload);
+    const payload = this.rememberSentPayload(buildPayload(table));
     this.response = await this.fakeStoreResource(resource).replace(id, payload);
   },
 );
@@ -58,12 +59,14 @@ When(
 When(
   'I partially update the {resource} with id {word} with:',
   async function (this: ApiWorld, resource: FakeStoreResource, id: string, table: DataTable) {
-    const payload = buildPayload(table);
-    this.remember('payload', payload);
+    const payload = this.rememberSentPayload(buildPayload(table));
     this.response = await this.fakeStoreResource(resource).update(id, payload);
   },
 );
 
-When('I delete the {resource} with id {word}', async function (this: ApiWorld, resource: FakeStoreResource, id: string) {
-  this.response = await this.fakeStoreResource(resource).delete(id);
-});
+When(
+  'I delete the {resource} with id {word}',
+  async function (this: ApiWorld, resource: FakeStoreResource, id: string) {
+    this.response = await this.fakeStoreResource(resource).delete(id);
+  },
+);
