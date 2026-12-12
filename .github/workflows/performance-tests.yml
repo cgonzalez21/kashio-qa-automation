@@ -8,7 +8,7 @@ on:
         required: true
         default: load
         type: choice
-        options: [load, stress, spike, all]
+        options: [load, stress, spike, journey, all]
   schedule:
     # Sundays at 02:00 UTC, away from the nightly functional regression.
     - cron: '0 2 * * 0'
@@ -64,7 +64,8 @@ jobs:
             load)   run_test load-test-products ;;
             stress) run_test stress-test-users ;;
             spike)  run_test spike-test-products ;;
-            all)    run_test load-test-products; run_test spike-test-products; run_test stress-test-users ;;
+            journey) run_test journey-test-shopper ;;
+            all)    run_test load-test-products; run_test spike-test-products; run_test journey-test-shopper; run_test stress-test-users ;;
           esac
           echo "FAILED_TESTS=$failed" >> "$GITHUB_ENV"
 
