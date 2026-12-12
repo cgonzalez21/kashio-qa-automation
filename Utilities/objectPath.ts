@@ -11,9 +11,7 @@ function parsePath(path: string): PathSegment[] {
 export function getByPath(source: unknown, path: string): unknown {
   return parsePath(path).reduce<unknown>(
     (current, segment) =>
-      current !== null && typeof current === 'object'
-        ? (current as Record<PathSegment, unknown>)[segment]
-        : undefined,
+      current !== null && typeof current === 'object' ? (current as Record<PathSegment, unknown>)[segment] : undefined,
     source,
   );
 }
