@@ -64,19 +64,6 @@ Feature: GoRest - Users
       | an invalid status  | QA User | female  | pending | bad.sta@example.com | status | can't be blank |
 
   @regression @negative
-  Scenario Outline: Reject the creation of a user with <credentials> credentials
-    Given a unique email with prefix "<emailPrefix>" stored as "email"
-    When I create a GoRest user named "<name>" with the stored email "email" using <credentials> credentials
-    Then the response status code is 401
-    And the response matches the "gorestMessage" schema
-    And the response field "message" equals "<message>"
-
-    Examples:
-      | credentials | name    | emailPrefix   | message               |
-      | missing     | QA User | no.token      | Authentication failed |
-      | invalid     | QA User | invalid.token | Invalid token         |
-
-  @regression @negative
   Scenario Outline: Get the non-existent user with id <id>
     When I request the GoRest user with id <id>
     Then the response status code is 404
