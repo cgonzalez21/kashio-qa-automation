@@ -18,9 +18,9 @@ on:
       environment:
         description: 'Target environment'
         required: true
-        default: dev
+        default: qa
         type: choice
-        options: [dev, qa, staging, prod]
+        options: [qa, staging]
       parallel:
         description: 'Number of parallel workers'
         required: true
@@ -42,9 +42,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Secrets are scoped per GitHub Environment, so each target keeps its own credentials.
-    environment: ${{ inputs.environment || 'dev' }}
+    environment: ${{ inputs.environment || 'qa' }}
     env:
-      TEST_ENV: ${{ inputs.environment || 'dev' }}
+      TEST_ENV: ${{ inputs.environment || 'qa' }}
       PARALLEL: ${{ inputs.parallel || '4' }}
       # One automatic retry absorbs transient failures of the public APIs;
       # retried scenarios are reported as flaky instead of being hidden.
