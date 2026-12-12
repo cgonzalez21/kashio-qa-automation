@@ -16,6 +16,7 @@
     "perf:load": "k6 run performance/tests/load-test-products.js",
     "perf:stress": "k6 run performance/tests/stress-test-users.js",
     "perf:spike": "k6 run performance/tests/spike-test-products.js",
+    "perf:journey": "k6 run performance/tests/journey-test-shopper.js",
     "perf:cleanup": "node scripts/cleanup-gorest-test-users.js"
   },
   "devDependencies": {
