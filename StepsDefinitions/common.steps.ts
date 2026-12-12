@@ -124,3 +124,13 @@ Then(
     assert.deepEqual(outOfRange, [], `Some items are outside ${startDate}..${endDate}`);
   },
 );
+
+Then('the response has no {string} header', function (this: ApiWorld, headerName: string) {
+  const headerValue = this.response.headers[headerName.toLowerCase()];
+  assert.equal(headerValue, undefined, `Unexpected "${headerName}" header: ${headerValue}`);
+});
+
+Then('the response exposes a non-empty field {string}', function (this: ApiWorld, fieldPath: string) {
+  const value = getByPath(this.response.body, fieldPath);
+  assert.ok(typeof value === 'string' && value.length > 0, `"${fieldPath}" is ${JSON.stringify(value)}`);
+});

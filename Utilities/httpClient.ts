@@ -9,6 +9,8 @@ export interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
   queryParams?: Record<string, string | number>;
+  /** Set to 0 to inspect a redirect response instead of following it. */
+  maxRedirects?: number;
 }
 
 export interface ApiResponse<TBody = unknown> {
@@ -56,6 +58,7 @@ export class HttpClient {
           data: typeof options.body === 'string' ? Buffer.from(options.body) : options.body,
           params: options.queryParams,
           failOnStatusCode: false,
+          maxRedirects: options.maxRedirects,
           timeout: config.requestTimeoutMs,
         });
         const rawBody = await response.text();

@@ -11,6 +11,6 @@ defineParameterType({
 
 defineParameterType({
   name: 'credentials',
-  regexp: /valid|missing|invalid/,
+  regexp: /valid|missing|invalid|tampered|basic-scheme|schemeless/,
   transformer: (text: string): GoRestCredentials => text as GoRestCredentials,
 });

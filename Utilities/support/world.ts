@@ -10,7 +10,7 @@ import { config } from '../config';
 import { HttpClient, type ApiResponse } from '../httpClient';
 
 export type FakeStoreResource = 'products' | 'carts' | 'users';
-export type GoRestCredentials = 'valid' | 'missing' | 'invalid';
+export type GoRestCredentials = 'valid' | 'missing' | 'invalid' | 'tampered' | 'basic-scheme' | 'schemeless';
 
 interface FakeStoreApis {
   products: ProductsApi;
@@ -53,13 +53,28 @@ export class ApiWorld extends World {
   }
 
   /** Built on demand so only GoRest scenarios require the token. */
-  goRestUsers(credentials: GoRestCredentials = 'valid'): GoRestUsersApi {
+  goRestUsers(credentials: GoRestCredentials = 'valid', baseUrl = config.goRestBaseUrl): GoRestUsersApi {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (credentials === 'valid') headers.Authorization = `Bearer ${config.goRestToken}`;
-    if (credentials === 'invalid') headers.Authorization = 'Bearer invalid-token';
-    return new GoRestUsersApi(
-      new HttpClient(this.requestContext, config.goRestBaseUrl, this.logToReport, headers),
-    );
+    const authorization = this.buildGoRestAuthorization(credentials);
+    if (authorization) headers.Authorization = authorization;
+    return new GoRestUsersApi(new HttpClient(this.requestContext, baseUrl, this.logToReport, headers));
+  }
+
+  private buildGoRestAuthorization(credentials: GoRestCredentials): string | undefined {
+    switch (credentials) {
+      case 'valid':
+        return `Bearer ${config.goRestToken}`;
+      case 'invalid':
+        return 'Bearer invalid-token';
+      case 'tampered':
+        return `Bearer ${config.goRestToken}x`;
+      case 'basic-scheme':
+        return `Basic ${config.goRestToken}`;
+      case 'schemeless':
+        return config.goRestToken;
+      case 'missing':
+        return undefined;
+    }
   }
 
   set response(response: ApiResponse) {
