@@ -12,6 +12,29 @@ export function jsonHeaders(token) {
   return headers;
 }
 
+/** Parses the body as JSON and returns undefined, instead of throwing, when it is not JSON. */
+export function safeJson(response) {
+  try {
+    return response.json();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Logs the first unexpected response of the first virtual user, so a blocked or failing
+ * run can be diagnosed from the output without flooding it.
+ */
+export function logFirstUnexpectedResponse(response, expectedStatuses) {
+  if (exec.vu.idInTest !== 1 || expectedStatuses.includes(response.status)) return;
+  if (logFirstUnexpectedResponse.done) return;
+  logFirstUnexpectedResponse.done = true;
+  console.error(
+    `unexpected status ${response.status} (${response.error || 'no transport error'}): ` +
+      String(response.body).slice(0, 200).replace(/\s+/g, ' '),
+  );
+}
+
 /** Seconds elapsed since the scenario started. */
 export function elapsedSeconds() {
   return (Date.now() - exec.scenario.startTime) / 1000;

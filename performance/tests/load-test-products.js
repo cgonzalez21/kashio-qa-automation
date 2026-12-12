@@ -10,7 +10,7 @@ import {
   SLO,
   THINK_TIME_SECONDS,
 } from '../config/thresholds.js';
-import { summaryWriter } from '../utils/helpers.js';
+import { logFirstUnexpectedResponse, safeJson, summaryWriter } from '../utils/helpers.js';
 
 export const options = {
   scenarios: {
@@ -25,18 +25,22 @@ export const options = {
 };
 
 export default function () {
-  const response = http.get(`${FAKESTORE_BASE_URL}/products`, { tags: { name: 'list_products' } });
+  // The think time runs in "finally" so a failing iteration can never turn into a tight loop.
+  try {
+    const response = http.get(`${FAKESTORE_BASE_URL}/products`, { tags: { name: 'list_products' } });
+    logFirstUnexpectedResponse(response, [200]);
 
-  check(response, {
-    'status is 200': (res) => res.status === 200,
-    'body is a non-empty list': (res) => {
-      const products = res.json();
-      return Array.isArray(products) && products.length > 0;
-    },
-    [`response time is under ${SLO.p95Ms} ms`]: (res) => res.timings.duration < SLO.p95Ms,
-  });
-
-  sleep(THINK_TIME_SECONDS);
+    check(response, {
+      'status is 200': (res) => res.status === 200,
+      'body is a non-empty list': (res) => {
+        const products = safeJson(res);
+        return Array.isArray(products) && products.length > 0;
+      },
+      [`response time is under ${SLO.p95Ms} ms`]: (res) => res.timings.duration < SLO.p95Ms,
+    });
+  } finally {
+    sleep(THINK_TIME_SECONDS);
+  }
 }
 
 export const handleSummary = summaryWriter('load-test-products');
