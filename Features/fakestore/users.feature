@@ -64,11 +64,9 @@ Feature: FakeStoreAPI - Users
       | phone          | <phone>     |
     Then the response status code is 201
     And the response header "content-type" contains "application/json"
-    # Known limitation: the API answers only the generated id and does not echo the user,
-    # so "sent equals received" cannot be asserted for this endpoint.
+    # Known limitation: the API returns only an unstable id, so neither "sent equals received"
+    # nor a follow-up read can be asserted here.
     And the response matches the "createdId" schema
-    # The generated id is not stable between calls (the mock reuses ids), so no
-    # follow-up read is asserted here; the id-reuse flow lives in the GoRest feature.
     And the response field "id" is a positive integer
 
     Examples:

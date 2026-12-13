@@ -4,9 +4,8 @@ Feature: FakeStoreAPI - Products
   We want to validate every product endpoint
   So that the catalog honors its contract for reads and writes
 
-  # FakeStoreAPI is a mock: writes are acknowledged but never persisted, and a
-  # non-existent id answers 200 with an empty body instead of 404. Negative
-  # scenarios assert that actual behavior, as documented in the README.
+  # FakeStoreAPI is a mock: writes are never persisted and a missing id answers 200, not 404.
+  # Negative scenarios assert that real behavior (see README, known limitations).
 
   @smoke @regression
   Scenario Outline: List products with limit <limit>

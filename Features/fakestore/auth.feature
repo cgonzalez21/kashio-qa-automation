@@ -4,7 +4,6 @@ Feature: FakeStoreAPI - Auth
   We want to validate the login endpoint
   So that only valid credentials obtain a session token
 
-  # The credentials below are the public demo accounts published in the API documentation.
 
   @smoke @regression @write
   Scenario Outline: Log in with the valid user "<username>"

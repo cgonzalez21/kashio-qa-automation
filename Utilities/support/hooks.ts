@@ -18,9 +18,7 @@ Before(async function (this: ApiWorld) {
 
 After(async function (this: ApiWorld) {
   try {
-    // Removes the users the scenario created so every run starts from a clean state.
-    // A failed deletion never hides the scenario result: it is noted in the report and the
-    // remaining users are still deleted.
+    // A failed deletion is noted in the report and never hides the scenario result.
     for (const userId of this.goRestUserIdsToCleanUp) {
       try {
         const { status } = await this.goRestUsers().delete(userId);

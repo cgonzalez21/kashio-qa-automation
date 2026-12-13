@@ -4,9 +4,8 @@ Feature: FakeStoreAPI - Authentication and security findings
   We want to characterize how the API issues tokens and protects data
   So that every security gap is visible, documented and detected if it changes
 
-  # Scenarios tagged @finding assert a weakness the API has today. They are
-  # characterization tests: they pass while the gap exists and fail the day it is
-  # fixed, which is the signal to turn them into a positive security check.
+  # @finding scenarios assert a weakness that exists today: they fail the day it is fixed,
+  # which is the signal to turn them into a positive check.
 
   # Non-repudiation: the token is signed and bound to one identity and one issue time.
   @smoke @regression @authentication @write

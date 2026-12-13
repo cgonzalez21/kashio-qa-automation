@@ -1,6 +1,4 @@
-// End-to-end journey test: a shopper logs in, browses the catalogue, opens a product,
-// adds it to a cart and reviews the cart on FakeStoreAPI.
-// Goal: measure how long the complete flow takes for one user and which step is slowest.
+// Shopper journey: login, products, product, cart, review. Measures the whole flow and its slowest step.
 import { check, sleep } from 'k6';
 import http from 'k6/http';
 import { Rate, Trend } from 'k6/metrics';
@@ -22,11 +20,10 @@ import {
   summaryWriter,
 } from '../utils/helpers.js';
 
-// Public demo credentials documented by FakeStoreAPI.
 const SHOPPER = { username: 'mor_2314', password: '83r5^_' };
 const EXISTING_CART_ID = 1;
 
-// Sum of the response times of every step, without think time (second argument: time metric).
+// Think time excluded.
 const journeyDuration = new Trend('journey_duration', true);
 const journeyCompleted = new Rate('journey_completed');
 
@@ -43,10 +40,7 @@ export const options = {
   thresholds: JOURNEY_THRESHOLDS,
 };
 
-/**
- * Runs one step and returns its response, or undefined when the step failed: a shopper
- * cannot continue after a failed step, so the journey stops there.
- */
+// A shopper cannot continue after a failed step, so the journey stops there.
 function step(name, expectedStatus, send, validate) {
   const response = send({ tags: { name } });
   abortIfChallenged(response);
@@ -128,5 +122,4 @@ export default function () {
   journeyDuration.add(total);
 }
 
-// The step order travels with the results, so the report does not keep its own copy of it.
 export const handleSummary = summaryWriter('journey-test-shopper', { journeySteps: JOURNEY_STEPS });

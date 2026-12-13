@@ -6,8 +6,7 @@ on:
   pull_request:
     branches: [main, develop]
   schedule:
-    # Nightly regression at 05:17 UTC (00:17 UTC-5). Minute 17 avoids the top of the hour,
-    # when GitHub's scheduler is busiest and scheduled runs are delayed the most.
+    # 00:17 UTC-5; minute 17 avoids GitHub's busiest scheduling slot.
     - cron: '17 5 * * *'
   workflow_dispatch:
     inputs:
@@ -29,7 +28,6 @@ on:
         type: choice
         options: ['1', '2', '4', '8']
 
-# A newer run on the same branch replaces the one still in progress.
 concurrency:
   group: api-tests-${{ github.ref }}
   cancel-in-progress: true
@@ -42,13 +40,11 @@ jobs:
     name: Cucumber API tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Secrets are scoped per GitHub Environment, so each target keeps its own credentials.
     environment: ${{ inputs.environment || 'qa' }}
     env:
       TEST_ENV: ${{ inputs.environment || 'qa' }}
       PARALLEL: ${{ inputs.parallel || '4' }}
-      # One automatic retry absorbs transient failures of the public APIs;
-      # retried scenarios are reported as flaky instead of being hidden.
+      # One retry; a scenario that passes on retry is reported as flaky.
       RETRY: '1'
       GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -65,7 +61,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Static checks run first: they are the cheapest feedback and need no network.
       - name: Type-check the project
         run: npm run typecheck
 
@@ -75,10 +70,8 @@ jobs:
       - name: Run the unit tests of the helpers
         run: npm run test:unit
 
-      # Branch strategy: develop integrates every merge and gets the full regression; main
-      # receives code that already passed it on develop, so a push there only confirms the
-      # promotion with smoke, and main gets its full regression from the nightly schedule
-      # (scheduled runs always use the default branch, main).
+      # develop: full regression on every merge. main: smoke on merge (already tested on develop)
+      # and the full regression in the nightly, which always runs on the default branch.
       - name: Select the tags to run
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -91,8 +84,7 @@ jobs:
             push:main)           tags="@smoke" ;;
             *)                   tags="@regression" ;;
           esac
-          # The token is missing on pull requests from forks and on environments without
-          # the secret configured; GoRest is skipped there instead of failing the run.
+          # No token (e.g. pull requests from forks): skip GoRest instead of failing.
           if [ -z "$GOREST_TOKEN" ]; then
             echo "::warning::GOREST_TOKEN is not available; GoRest scenarios are skipped."
             tags="($tags) and not @gorest"

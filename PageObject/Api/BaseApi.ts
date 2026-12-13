@@ -1,9 +1,5 @@
 import type { ApiResponse, HttpClient } from '../../Utilities/httpClient';
 
-/**
- * Base API Object: encapsulates the CRUD operations of a REST resource.
- * Each concrete resource extends it and only adds its own endpoints.
- */
 export abstract class BaseApi<TResource> {
   protected constructor(
     protected readonly httpClient: HttpClient,
@@ -14,7 +10,6 @@ export abstract class BaseApi<TResource> {
     return this.httpClient.send('GET', this.resourcePath, { queryParams });
   }
 
-  /** Requests the list without following redirects, to inspect how the server redirects. */
   listWithoutFollowingRedirects(): Promise<ApiResponse<unknown>> {
     return this.httpClient.send('GET', this.resourcePath, { maxRedirects: 0 });
   }
@@ -27,7 +22,6 @@ export abstract class BaseApi<TResource> {
     return this.httpClient.send('POST', this.resourcePath, { body: payload });
   }
 
-  /** Sends the body exactly as given, to exercise malformed-payload handling. */
   createFromRawBody(rawBody: string): Promise<ApiResponse<unknown>> {
     return this.httpClient.send('POST', this.resourcePath, {
       body: rawBody,
