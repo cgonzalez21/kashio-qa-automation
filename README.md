@@ -51,8 +51,8 @@ tests/unit/          Tests unitarios de los helpers (enmascarado de secretos)
 | Bloque            | Escenarios | Qué cubre                                                                                                          |
 | ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
 | FakeStore         | 93         | Todos los endpoints de Products, Carts, Users y Auth: listar, por id, crear, PUT, PATCH, DELETE, con sus negativos |
-| GoRest            | 15         | Flujo E2E obligatorio (crear → actualizar email → consultar → duplicado 422), validaciones 422, 404 y UTF-8        |
-| Seguridad (extra) | 26         | Autenticación, autorización, cabeceras y hallazgos de ambas APIs                                                   |
+| GoRest            | 13         | Flujo E2E obligatorio (crear → actualizar email → consultar → duplicado 422), validaciones 422, 404 y UTF-8        |
+| Seguridad (extra) | 28         | Autenticación, autorización, cabeceras y hallazgos de ambas APIs                                                   |
 
 Cada escenario valida status, cabeceras cuando aplica, contrato por JSON Schema (campos obligatorios, tipos y reglas como `id > 0`) y, en creación y actualización, que lo recibido coincide con lo enviado.
 
@@ -144,7 +144,7 @@ Ya está implementado. `TEST_ENV` selecciona un archivo de [`Utilities/environme
 | `staging` | Regresión completa como ensayo previo a producción; aquí correría performance | Igual que `qa`                 |
 | `prod`    | **Solo lectura**                                                              | `tagFilter: "not @write"`      |
 
-Los 32 escenarios que crean, modifican o borran datos están etiquetados `@write`. En `prod` el filtro del ambiente se combina con los tags pedidos (`cucumber.js`), así que una petición puede reducir la ejecución pero nunca ampliarla: en `prod` corren 57 de 134 escenarios.
+Los 32 `Scenario Outline` que crean, modifican o borran datos (77 escenarios al expandir sus `Examples`) están etiquetados `@write`. En `prod` el filtro del ambiente se combina con los tags pedidos (`cucumber.js`), así que una petición puede reducir la ejecución pero nunca ampliarla: en `prod` corren 57 de 134 escenarios.
 
 - **Precedencia:** variable de entorno > archivo del ambiente. `FAKESTORE_BASE_URL` o `GOREST_BASE_URL` permiten apuntar a otro host sin editar archivos.
 - **Secretos:** nunca en los archivos; cada ambiente tendría su propio secret en su GitHub Environment (el job declara `environment`), y `prod` llevaría revisores obligatorios.
@@ -201,7 +201,8 @@ Lo implementado:
 **Evidencia de ejecución:**
 
 - Pull request (solo `@smoke`, 39 escenarios): [PR #1](https://github.com/cgonzalez21/kashio-qa-automation/pull/1)
-- Push a `develop` y a `main` (regresión, 134 escenarios): [historial de API Tests](https://github.com/cgonzalez21/kashio-qa-automation/actions/workflows/api-tests.yml)
+- Merge a `develop` (regresión, 134 escenarios): [ejecución](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49169353646)
+- Merge a `main` (`@smoke`, 39 escenarios): [historial de API Tests](https://github.com/cgonzalez21/kashio-qa-automation/actions/workflows/api-tests.yml?query=branch%3Amain+event%3Apush)
 - Programada (regresión, 134 escenarios): [ejecución por cron](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49090058575)
 - Performance programada (load, spike, journey y stress, con limpieza de datos): [ejecución semanal](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49126884347)
 
@@ -651,7 +652,7 @@ El enunciado no pide lo siguiente. Lo añadí porque mejora la confianza en la s
 
 | Extra                                                            | Por qué                                                                                                                                                                                   |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 26 escenarios de seguridad (`Features/security/`)                | Una API con login no está probada si solo se prueba el camino feliz: token ausente, inválido o alterado, acceso anónimo a datos ajenos, cabeceras de transporte y hallazgos documentados. |
+| 28 escenarios de seguridad (`Features/security/`)                | Una API con login no está probada si solo se prueba el camino feliz: token ausente, inválido o alterado, acceso anónimo a datos ajenos, cabeceras de transporte y hallazgos documentados. |
 | Escenarios de UTF-8 (`@encoding`)                                | Nombres con tildes, otros alfabetos y emoji son un fallo típico con datos reales.                                                                                                         |
 | Prueba de recorrido de usuario en k6 (`journey-test-shopper.js`) | Mide lo que espera un usuario en un flujo completo (login → catálogo → producto → carrito): 1,3 s en local, con el login como paso más lento.                                             |
 | Limpieza automática de datos del estrés                          | Una prueba no debe dejar unos 1 000 usuarios en una cuenta compartida.                                                                                                                    |
