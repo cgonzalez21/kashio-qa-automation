@@ -48,7 +48,6 @@ function formatBody(body: unknown): string {
   return typeof body === 'string' ? body : JSON.stringify(maskBody(body), null, 2);
 }
 
-/** Human-readable text of an HTTP exchange, with sensitive data masked. */
 export function formatHttpLog(entry: HttpLogEntry): string {
   const attemptNote = entry.attempt > 1 ? ` (attempt ${entry.attempt})` : '';
   return [

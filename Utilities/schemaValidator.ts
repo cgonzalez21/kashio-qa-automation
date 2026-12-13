@@ -22,7 +22,6 @@ function getValidator(schemaName: string): ValidateFunction {
   return validator;
 }
 
-/** Returns the list of contract errors; empty when the data matches the schema. */
 export function findSchemaErrors(schemaName: string, data: unknown): string[] {
   const validator = getValidator(schemaName);
   if (validator(data)) return [];

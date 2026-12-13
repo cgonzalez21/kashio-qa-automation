@@ -200,11 +200,11 @@ Lo implementado:
 
 **Evidencia de ejecución:**
 
-- Pull request (solo `@smoke`, 39 escenarios): [PR #1](https://github.com/cgonzalez21/kashio-qa-automation/pull/1)
-- Merge a `develop` (regresión, 134 escenarios): [ejecución](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49169353646)
-- Merge a `main` (`@smoke`, 39 escenarios): [historial de API Tests](https://github.com/cgonzalez21/kashio-qa-automation/actions/workflows/api-tests.yml?query=branch%3Amain+event%3Apush)
+- Pull request (`@smoke`, 39 escenarios): [ejecución](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49153251435)
+- Merge a `develop` (`@regression`, 134 escenarios): [ejecución](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49169345544)
+- Merge a `main` (`@smoke`, 39 escenarios): [ejecución](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49169857524)
 - Programada (regresión, 134 escenarios): [ejecución por cron](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49090058575)
-- Performance programada (load, spike, journey y stress, con limpieza de datos): [ejecución semanal](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49126884347)
+- Performance (load, spike, journey y stress, con limpieza de datos): [ejecución completa en verde](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49173149575)
 
 GitHub no garantiza la hora de las ejecuciones programadas: en la verificación ambas arrancaron con horas de retraso. Por eso los cron usan el minuto 17 y no el 0, y ninguna prueba depende de la hora exacta.
 
@@ -301,32 +301,36 @@ Se usa el promedio de VUs de toda la prueba (las rampas cuentan) y la latencia d
 |                       | Local      | GitHub Actions |
 | --------------------- | ---------- | -------------- |
 | VUs máximos           | 50         | 50             |
-| Response time P95     | 334 ms     | 116 ms         |
-| Throughput            | 30,5 req/s | 33,9 req/s     |
+| Response time P95     | 334 ms     | 308 ms         |
+| Throughput            | 30,5 req/s | 31,7 req/s     |
 | Error rate            | 0 %        | 0 %            |
 | ¿Pasó los thresholds? | ✅         | ✅             |
 
 **Stress Test** — `POST /users` en GoRest, 0 → 50 → 100 → 200 VUs en 3 fases de 1 min
 
-|                                                       | Local                                            | GitHub Actions                      |
-| ----------------------------------------------------- | ------------------------------------------------ | ----------------------------------- |
-| Punto de quiebre (error rate > 5 %)                   | Entre 21 y 30 VUs (11,1 % de error en ese tramo) | Primer 429 con 26 VUs, a los 31,6 s |
-| Response time en el pico (P95, fase de 100 → 200 VUs) | 746 ms                                           | 365 ms (toda la prueba)             |
-| Error rate total                                      | 90,3 %                                           | 91,7 %                              |
-| Throughput                                            | 55,7 req/s                                       | 64,3 req/s                          |
-| Rate limiting detectado                               | **Sí**                                           | **Sí**                              |
+|                                                    | Local                       | GitHub Actions                                                  |
+| -------------------------------------------------- | --------------------------- | --------------------------------------------------------------- |
+| Punto de quiebre (error rate > 5 %)                | Tramo de 21–30 VUs (11,1 %) | Tramo de 21–30 VUs (30,8 %); primer 429 a los 33,5 s con 27 VUs |
+| Response time P95 de las creaciones exitosas (201) | 791 ms                      | 439 ms                                                          |
+| P95 por fase, incluidos los 429 (fases 1 / 2 / 3)  | 753 / 733 / 746 ms          | 367 / 402 / 456 ms                                              |
+| Error rate total                                   | 90,3 %                      | 91,1 %                                                          |
+| Throughput                                         | 55,7 req/s                  | 62,3 req/s                                                      |
+| Usuarios creados (y borrados después)              | 985                         | 1 005                                                           |
+| Rate limiting detectado                            | **Sí**                      | **Sí**                                                          |
 
-_Comportamiento observado:_ hasta 20 VUs no hay errores. Entre 21 y 30 VUs se agota la cuota de 300 llamadas por minuto del token y empiezan los `429`; a partir de 31 VUs el error supera el 80 %. **Todos los errores son `429`; no hubo ningún `5xx`** (9 143 `429` en local, 10 681 en CI). La latencia no se degrada: el P95 es 753 ms en la fase 1, 733 ms en la fase 2 y 746 ms en la fase 3. El servidor no se rompe; rechaza rápido lo que excede la cuota.
+_Comportamiento observado:_ hasta 20 VUs no hay errores; a partir de 31 VUs el error supera el 80 %. **Todos los errores son `429`; no hubo ningún `5xx`.** El servidor no se rompe: rechaza rápido lo que excede la cuota, y la latencia de las creaciones exitosas se mantiene estable.
 
-La ejecución del estrés termina en rojo en Actions a propósito: el umbral `http_req_failed < 5 %` se cruza, y ese cruce es el punto de quiebre que se busca. [Ejecución de referencia](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49013477839).
+_Qué es realmente el punto de quiebre:_ no es una capacidad del servidor medida en VUs, sino el agotamiento de la **cuota del token: 300 llamadas por minuto, unas 5 por segundo**. Con la rampa de la fase 1 (50 VUs en 60 s) y una iteración de unos 1,3 s (latencia + 1 s de think time), las peticiones acumuladas llegan a 300 hacia los 31 s, con unos 26 VUs activos, que es lo observado (33,5 s y 27 VUs). Con otra rampa u otro token el número de VUs cambiaría; lo transferible es el límite de 5 req/s sostenidas, equivalente a unos 7 VUs con este think time.
+
+En el workflow, que el estrés cruce el umbral `http_req_failed < 5 %` se reporta como hallazgo y no como fallo, porque ese cruce es justamente lo que la prueba busca. Cualquier otro error sí hace fallar el job. [Ejecución completa en verde: load, spike, journey y stress, con limpieza de 1 005 usuarios](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49173149575).
 
 **Spike Test (opcional)** — `GET /products`, 10 VUs por 30 s, pico de 100 VUs por 30 s, 10 VUs por 1 min
 
 | Fase                  | P95 local | P95 GitHub Actions |
 | --------------------- | --------- | ------------------ |
-| Base (10 VUs)         | 362 ms    | —                  |
-| Pico (100 VUs)        | 254 ms    | 156 ms             |
-| Recuperación (10 VUs) | 328 ms    | 136 ms             |
+| Base (10 VUs)         | 362 ms    | 327 ms             |
+| Pico (100 VUs)        | 254 ms    | 176 ms             |
+| Recuperación (10 VUs) | 328 ms    | 180 ms             |
 
 Error rate: 0 %. ✅ Pasó los thresholds. La latencia no sube durante el pico.
 
@@ -337,7 +341,7 @@ Error rate: 0 %. ✅ Pasó los thresholds. La latencia no sube durante el pico.
 - **Tamaño de la respuesta sin comprimir (FakeStore).** La primera versión del script no pedía compresión: la lista pesa 10,6 KB sin comprimir frente a 4,4 KB comprimida. El servidor respondía rápido (espera P95 de 346 ms), pero la descarga añadía hasta 455 ms y el P95 total era 696 ms, fuera del SLO. Al enviar `Accept-Encoding` el P95 bajó a 334 ms. Ambos resultados están guardados para compararlos (`load-test-products-no-compression-summary.json`).
 - **Rate limiting (GoRest).** El límite real no es la capacidad del servidor sino la cuota de 300 llamadas por minuto por token.
 - **Protección anti-bots (Cloudflare).** Ambas APIs están detrás de Cloudflare, que filtra las peticiones antes de que lleguen al servidor. Desde GitHub Actions respondía `403` con un desafío al User-Agent por defecto de k6. Lo comprobé aislando variables (5 peticiones por combinación): con el User-Agent por defecto, `403` siempre, con o sin `Accept-Encoding`; con un User-Agent propio, `200` siempre.
-- **Latencia de red.** El mismo test da P95 de 334 ms desde mi equipo y 116 ms desde GitHub Actions. La diferencia es distancia de red hasta Cloudflare, no rendimiento del API.
+- **Latencia de red.** El mismo test varía según el origen y el momento: en GitHub Actions el P95 de la carga fue 116 ms en una ejecución y 308 ms en otra, y 334 ms desde mi equipo. Parte de lo medido es la red hasta Cloudflare, no el API.
 
 #### 2. ¿Cómo interpretaste los resultados?
 
@@ -364,7 +368,7 @@ Además, lo que se mide es Cloudflare más la red más el servidor, no el servid
 Ya están integradas en [`performance-tests.yml`](.github/workflows/performance-tests.yml):
 
 - **Manual** con selector (`load`, `stress`, `spike`, `journey`, `all`) y **programada** los domingos a las 02:17 UTC, lejos de la regresión nocturna.
-- **Umbrales como criterio de aceptación:** k6 termina con error si se cruza un umbral y el job falla.
+- **Umbrales como criterio de aceptación:** en carga, spike y journey, cruzar un umbral hace fallar el job. En el estrés el cruce es el hallazgo buscado y se reporta como aviso.
 - **Sin solapamiento:** `concurrency` impide dos ejecuciones a la vez, que se distorsionarían entre sí.
 - **Protecciones:** si más de la mitad de las peticiones fallan, la prueba se aborta; si la protección anti-bots bloquea al generador, la ejecución se reporta como "bloqueada", no como fallo de rendimiento.
 - **Limpieza:** un paso borra siempre los usuarios que crea el estrés.
@@ -392,7 +396,7 @@ No las pondría en cada PR: son lentas y cargan un sistema de terceros. En un pr
 
 Sí, tres, detallados en la sección de análisis:
 
-- **Límite:** la cuota de GoRest de 300 llamadas por minuto, alcanzada con 21–30 VUs hacia los 30 s. Es el punto de quiebre.
+- **Límite:** la cuota de GoRest de 300 llamadas por minuto (unas 5 por segundo), agotada hacia los 30 s, cuando había entre 21 y 30 VUs. Es el punto de quiebre; el número de VUs depende de la rampa.
 - **Cuello de botella:** la descarga de la respuesta sin comprimir en FakeStore (P95 de 696 ms frente a 334 ms comprimida).
 - **Límite de acceso:** Cloudflare bloquea el User-Agent por defecto de k6 desde las IPs de GitHub.
 
@@ -417,7 +421,7 @@ Y una quinta que añadí: la **duración de un recorrido completo**, porque el u
 | Resultado esperado | Verde                                                 | Un punto de quiebre identificado                 |
 | Interpretación     | Cumple o no cumple el SLO                             | Capacidad máxima, forma de fallar y recuperación |
 
-En este proyecto: la carga terminó en verde, y el estrés termina en rojo a propósito porque encontró el límite (cuota agotada con 21–30 VUs, fallando de forma controlada con `429`).
+En este proyecto: la carga terminó en verde cumpliendo el SLO, y el estrés encontró el límite (la cuota de 300 llamadas por minuto, agotada hacia los 30 s) y falló de forma controlada con `429`.
 
 #### 5. ¿Qué estrategia usarías para pruebas de performance en un ambiente real?
 
@@ -436,7 +440,7 @@ En este proyecto: la carga terminó en verde, y el estrés termina en rojo a pro
 - **Tendencia:** enviar los resultados de cada ejecución a una serie temporal (Prometheus o InfluxDB con Grafana) para ver degradaciones graduales que no cruzan el umbral.
 - **Ejecución periódica:** la semanal ya existe; añadiría una corta antes de cada release.
 - **Alertas automáticas** a Slack con enlace a la ejecución.
-- **Cuidado con el ruido:** comparar siempre desde el mismo origen. El mismo test da 334 ms en local y 116 ms en CI, así que la línea base debe ser la de CI.
+- **Cuidado con el ruido:** comparar siempre desde el mismo origen. El mismo test da 334 ms en local y entre 116 y 308 ms en CI, así que la línea base debe ser la de CI y basarse en varias ejecuciones.
 
 ---
 
@@ -550,15 +554,15 @@ _Supuesto en F3:_ la regla de negocio no exige unicidad sin distinguir mayúscul
 
 #### 1. Recomendación
 
-**Go condicionado: liberar hoy sin los 3 PRs de pagos; no-go para pagos.**
+**Go condicionado: liberar hoy sin los 3 PRs de pagos; no-go para pagos. Decisión final a las 16:00.**
 
 Los tres datos que más pesan:
 
 1. **Cobro duplicado reproducible 3 de 3 veces** en QA, en el flujo de pago: no es intermitente y el daño es dinero del cliente.
-2. **3 de los 14 PRs tocan el módulo de pagos:** el fallo coincide con un cambio en esa zona, no es ruido heredado.
+2. **3 de los 14 PRs tocan el módulo de pagos:** son el origen más probable, hipótesis que confirmo repitiendo la prueba sobre la versión de producción.
 3. **Antecedente:** un defecto similar costó 38 tickets y 1 rollback.
 
-Si los 11 PRs restantes se pueden separar (revertir los 3 o apagarlos con un feature flag) y la regresión vuelve a pasar sin ellos, se cumple el compromiso comercial sin exponer pagos. Si lo que el cliente espera depende de esos 3 PRs, recomiendo no-go: cobrarle dos veces a ese cliente también pierde la cuenta.
+Si a las 16:00 los 3 PRs están revertidos o apagados con un feature flag y la regresión de pagos pasa, se cumple el compromiso sin exponer pagos. Si lo que el cliente espera depende de esos 3 PRs, recomiendo no-go: cobrarle dos veces a ese cliente también pierde la cuenta.
 
 #### 2. Evidencia para resolver el desacuerdo con Desarrollo
 
@@ -600,13 +604,21 @@ Punto de equilibrio       = 160 h / 15,2 h         = 10,5 → 11 releases
 En tiempo                 = 11 × 2 semanas         = 22 semanas ≈ 5 meses
 ```
 
-En un año (26 releases): 26 × 15,2 − 160 = **235 h netas** ahorradas.
+Ese es el equilibrio contado **desde que la automatización está completa**. Con el plan de 90 días, la cobertura crece durante los primeros 6 releases y el ahorro llega por partes:
+
+```
+Releases 1–6 (cobertura 10 % → 60 %)  ahorro bruto 67,2 h − mantenimiento 14 h  = 53,2 h
+Faltan para cubrir la inversión       160 − 53,2                                = 106,8 h
+Releases adicionales a 15,2 h         106,8 / 15,2 = 7,03                       → 8 más
+Equilibrio desde el inicio            release 14 ≈ 28 semanas                   ≈ 6,5 meses
+Primer año (26 releases)              53,2 + 20 × 15,2 − 160                    ≈ 197 h netas
+```
 
 **Supuestos:**
 
 - Cubrir el 60 % de la regresión ahorra el 60 % de sus horas (el esfuerzo es proporcional).
-- El ahorro completo empieza cuando la automatización está terminada; durante la construcción es parcial, así que el punto real llega algo después.
-- No cuento la reducción de defectos escapados. Hoy cuestan 4 × 8 h = 32 h por release; si la automatización evitara solo 1 de los 4 (8 h), el ahorro neto sería 23,2 h y el equilibrio bajaría a 7 releases (unos 3,5 meses).
+- Durante la construcción la cobertura sube de forma lineal (10 % por release) y el mantenimiento crece con ella.
+- No cuento la reducción de defectos escapados. Hoy cuestan 4 × 8 h = 32 h por release; si la automatización evitara solo 1 de los 4 (8 h), el ahorro neto sería 23,2 h y el equilibrio bajaría a 7 releases (14 semanas, unos 3,2 meses) desde que la automatización está completa.
 - La hora de QA y la de desarrollo valen lo mismo.
 
 #### 2. Plan de 90 días
@@ -639,8 +651,8 @@ Como control de calidad de la propia suite: tasa de flakiness por debajo del 2 %
 #### 4. Respuesta al líder
 
 > Hoy la regresión manual nos cuesta 32 horas en cada release, y además se nos escapan unos 4 defectos que cuestan otras 32 en corregir.<br>
-> Automatizar el 60 % requiere 160 horas una sola vez y se paga sola en 11 releases, unos 5 meses.<br>
-> A partir de ahí recuperamos unas 15 horas por release, 235 en el primer año, que el equipo dedica a probar lo nuevo.<br>
+> Automatizar el 60 % requiere 160 horas una sola vez y se paga sola en unos 6 meses y medio desde que empezamos.<br>
+> Después recuperamos unas 15 horas por release, cerca de 200 en el primer año, para probar lo nuevo.<br>
 > No frenamos entregas: lo hacemos en 90 días, empezando por pagos y los flujos que más fallan.<br>
 > Las pruebas manuales son rápidas hoy; el problema es que hay que repetirlas 26 veces al año y cada vez con más producto.
 
