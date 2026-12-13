@@ -40,7 +40,6 @@ Feature: FakeStoreAPI - Carts
       | startDate  | endDate    | minimum |
       | 2020-01-01 | 2020-01-31 | 1       |
       | 2020-03-01 | 2020-03-31 | 1       |
-      # A range without carts answers 200 with an empty list.
       | 2030-01-01 | 2030-01-31 | 0       |
 
   @smoke @regression
@@ -79,7 +78,6 @@ Feature: FakeStoreAPI - Carts
       | userId | minimum |
       | 1      | 1       |
       | 2      | 1       |
-      # A user without carts answers 200 with an empty list.
       | 99999  | 0       |
 
   @smoke @regression @write

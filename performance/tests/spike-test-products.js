@@ -1,5 +1,3 @@
-// Spike test: GET /products on FakeStoreAPI with a sudden jump from 10 to 100 users.
-// Goal: confirm the API absorbs the peak and returns to baseline response times afterwards.
 import { check, sleep } from 'k6';
 import http from 'k6/http';
 import {

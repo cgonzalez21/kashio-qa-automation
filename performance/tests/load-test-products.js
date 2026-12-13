@@ -1,5 +1,3 @@
-// Load test: GET /products on FakeStoreAPI under normal, expected traffic.
-// Goal: confirm response times and error rate stay within the SLO at 50 concurrent users.
 import { check, sleep } from 'k6';
 import http from 'k6/http';
 import {
