@@ -175,7 +175,7 @@ Lo implementado:
 ### 5. ¿Cómo estructurarías la suite para separar smoke vs regression y acelerar feedback?
 
 - **Tags:** `@smoke` marca el camino crítico de cada recurso (39 escenarios, unos 10 s); `@regression` incluye todo (134). Otros tags permiten recortar por API (`@fakestore`, `@gorest`), por tipo (`@negative`, `@security`) o por efecto (`@write`).
-- **Cuándo corre cada uno:** pull request → `@smoke`; push a `main` o `develop` y ejecución nocturna → `@regression`; manual → la expresión que se indique.
+- **Cuándo corre cada uno:** pull request → `@smoke`; merge a `develop` → `@regression`; merge a `main` → `@smoke`; ejecución nocturna sobre `main` → `@regression`; manual → la expresión que se indique.
 - **Paralelismo:** 4 workers por defecto en CI (`PARALLEL`), posible porque los escenarios son independientes. La regresión completa tarda unos 20 s.
 - **Priorización:** las verificaciones más baratas van primero en el pipeline (tipos, lint, tests unitarios) y fallan antes de gastar llamadas de red.
 - **Si la suite creciera:** dividiría la regresión en jobs por API con una matriz, y mantendría el smoke por debajo de un minuto como regla.
@@ -209,17 +209,25 @@ GitHub no garantiza la hora de las ejecuciones programadas: en la verificación 
 
 ### 1. ¿Cómo harías para ejecutar solo Smoke en PR y Regression nightly?
 
-Está implementado en un solo workflow. Un paso elige los tags según el evento que lo disparó:
+Está implementado en un solo workflow. Un paso elige los tags según el evento y la rama:
 
 ```bash
-case "$EVENT_NAME" in
-  workflow_dispatch) tags="$REQUESTED_TAGS" ;;   # lo que pida quien lo lanza
-  pull_request)      tags="@smoke" ;;            # feedback rápido
-  *)                 tags="@regression" ;;       # push y cron nocturno
+case "$EVENT_NAME:$BRANCH" in
+  workflow_dispatch:*) tags="$REQUESTED_TAGS" ;;   # lo que pida quien lo lanza
+  pull_request:*)      tags="@smoke" ;;            # feedback rápido antes del merge
+  push:main)           tags="@smoke" ;;            # confirma la promoción a main
+  *)                   tags="@regression" ;;       # merge a develop y cron nocturno
 esac
 ```
 
-El cron (`schedule`) cae en el caso por defecto y corre la regresión. Elegí un workflow con selección de tags y no dos workflows separados para no duplicar los pasos de instalación, reporte y resumen. Separaría en dos archivos si los jobs empezaran a diferir (por ejemplo, una matriz por ambiente solo de noche).
+| Momento      | Rama                     | Tags          | Por qué                                                                                            |
+| ------------ | ------------------------ | ------------- | -------------------------------------------------------------------------------------------------- |
+| Pull request | hacia `develop` o `main` | `@smoke`      | Feedback en segundos antes de fusionar                                                             |
+| Merge        | `develop`                | `@regression` | Es la rama de integración: cada cambio se prueba completo                                          |
+| Merge        | `main`                   | `@smoke`      | El código ya pasó la regresión en `develop`; aquí solo se confirma la promoción                    |
+| Nightly      | `main`                   | `@regression` | Regresión diaria de lo liberado; también detecta cambios en las APIs externas sin que haya commits |
+
+GitHub ejecuta los cron siempre sobre la rama por defecto (`main`), así que la regresión nocturna nunca corre en `develop`. El trigger de push a `main` se mantiene porque el enunciado lo pide; lo que cambia es cuánto se ejecuta. Elegí un workflow con selección de tags y no dos workflows separados para no duplicar los pasos de instalación, reporte y resumen. Separaría en dos archivos si los jobs empezaran a diferir (por ejemplo, una matriz por ambiente solo de noche).
 
 ### 2. ¿Cómo manejarías variables sensibles (token GoRest) sin exponerlas en el repo?
 
