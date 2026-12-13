@@ -6,9 +6,9 @@ on:
   pull_request:
     branches: [main, develop]
   schedule:
-    # Regression at 21:00 UTC (16:00 UTC-5). Temporary hour to verify the scheduled trigger;
-    # the nightly hour is 05:00 UTC (00:00 UTC-5).
-    - cron: '0 21 * * *'
+    # Nightly regression at 05:17 UTC (00:17 UTC-5). Minute 17 avoids the top of the hour,
+    # when GitHub's scheduler is busiest and scheduled runs are delayed the most.
+    - cron: '17 5 * * *'
   workflow_dispatch:
     inputs:
       tags:

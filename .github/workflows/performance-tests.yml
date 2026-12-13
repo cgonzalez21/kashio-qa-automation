@@ -10,8 +10,9 @@ on:
         type: choice
         options: [load, stress, spike, journey, all]
   schedule:
-    # Sundays at 02:00 UTC, away from the nightly functional regression.
-    - cron: '0 2 * * 0'
+    # Sundays at 02:17 UTC, away from the nightly functional regression and off the top of
+    # the hour, when GitHub's scheduler is busiest.
+    - cron: '17 2 * * 0'
 
 # Performance runs never overlap: parallel runs would distort each other's measurements.
 concurrency:
