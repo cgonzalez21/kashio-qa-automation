@@ -28,8 +28,9 @@ on:
         type: choice
         options: ['1', '2', '4', '8']
 
+# The event is part of the group so a push to main never cancels the nightly run.
 concurrency:
-  group: api-tests-${{ github.ref }}
+  group: api-tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
