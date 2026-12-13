@@ -9,10 +9,7 @@ export interface GoRestUser {
   status: 'active' | 'inactive';
 }
 
-/**
- * Payload sent to create a user. Gender and status are plain strings on purpose:
- * negative scenarios must be able to send values the API rejects.
- */
+// Plain strings on purpose: negative scenarios send values the API rejects.
 export interface GoRestUserPayload {
   name: string;
   email: string;

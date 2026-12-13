@@ -1,6 +1,3 @@
-// Prints a Markdown report with the key k6 metrics of every summary found in
-// performance/results, for the GitHub Actions job page. Besides the numbers, it states in
-// plain language what each result means, so the report can be read without knowing k6.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -16,7 +13,6 @@ function crossedThresholds(metrics) {
     .map(([name]) => name);
 }
 
-/** One sentence that explains the outcome of a test to a non-specialist reader. */
 function verdict(testName, metrics, blocked, crossed) {
   if (blocked) return 'Blocked by the bot protection of the target: no performance data was collected.';
   if (testName.startsWith('stress')) {

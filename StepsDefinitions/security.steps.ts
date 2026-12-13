@@ -4,15 +4,12 @@ import { config } from '../Utilities/config';
 import { decodeJwt } from '../Utilities/jwt';
 import type { ApiWorld, GoRestCredentials } from '../Utilities/support/world';
 
-/** Tolerance between the token's issue time and this machine's clock. */
 const RECENT_TOKEN_WINDOW_SECONDS = 300;
 const LOGIN_ATTEMPT_STATUSES_KEY = 'loginAttemptStatuses';
 
 function decodeResponseToken(world: ApiWorld) {
   return decodeJwt((world.response.body as { token: string }).token);
 }
-
-// --- Token (JWT) inspection ---
 
 Then('the token header field {string} equals {string}', function (this: ApiWorld, field: string, expected: string) {
   assert.equal(String(decodeResponseToken(this).header[field]), expected);
@@ -34,8 +31,6 @@ Then('the token payload identifies a user and its issue time', function (this: A
   assert.ok(ageSeconds < RECENT_TOKEN_WINDOW_SECONDS, `"iat" is ${ageSeconds.toFixed(0)} s away from now`);
 });
 
-// --- Brute force ---
-
 When(
   'I attempt to log in {int} times as {string} with wrong passwords',
   async function (this: ApiWorld, attempts: number, username: string) {
@@ -56,8 +51,6 @@ Then('every login attempt was answered with status {int}', function (this: ApiWo
   );
 });
 
-// --- Rate limiting ---
-
 Then(
   'the response reports a rate limit of at least {int} call(s) with a valid remaining count',
   function (this: ApiWorld, minimumLimit: number) {
@@ -73,8 +66,6 @@ Then(
     );
   },
 );
-
-// --- GoRest access control and transport ---
 
 When(
   'I request the list of GoRest users using {credentials} credentials',
