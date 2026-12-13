@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import type { GoRestUser, GoRestUserPayload } from '../PageObject/Api/gorest/GoRestUsersApi';
 import type { ApiWorld, GoRestCredentials } from '../Utilities/support/world';
 
-/** Timestamp plus a random suffix keeps the email unique across parallel runs and reruns. */
 function buildUniqueEmail(prefix: string): string {
   return `${prefix}.${Date.now()}.${faker.string.alphanumeric(6).toLowerCase()}@example.com`;
 }

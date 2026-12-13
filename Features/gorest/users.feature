@@ -4,8 +4,6 @@ Feature: GoRest - Users
   We want to validate the user lifecycle end to end
   So that creation, update, retrieval and uniqueness rules work together
 
-  # Emails get a unique suffix at runtime, so reruns and parallel runs never collide.
-  # Every user created here is deleted when the scenario ends.
 
   @smoke @regression @e2e @write
   Scenario Outline: User lifecycle for the <gender> <status> user "<name>"
@@ -48,8 +46,7 @@ Feature: GoRest - Users
       | Ana Torres   | female | active   | ana.torres   | ana.torres.updated   |
       | Luis Ramirez | male   | inactive | luis.ramirez | luis.ramirez.updated |
 
-  # Text must survive the round trip byte for byte: accents, non-Latin scripts and emoji
-  # (4-byte UTF-8) are the usual victims of a wrong charset in the API or its database.
+  # Accents, non-Latin scripts and 4-byte emoji are the usual victims of a wrong charset.
   @regression @encoding @write
   Scenario Outline: Preserve the <script> characters of the name "<name>"
     Given a unique email with prefix "utf8.check" stored as "email"

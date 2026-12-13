@@ -36,8 +36,7 @@ Then('the response matches the {string} schema', function (this: ApiWorld, schem
   assert.deepEqual(errors, [], `The response does not match the "${schemaName}" schema`);
 });
 
-// Values are compared as text because every feature cell is text; the JSON types of the
-// response are enforced separately by the schema steps.
+// Compared as text (feature cells are text); JSON types are checked by the schema steps.
 Then(
   'the response field {string} equals {string}',
   function (this: ApiWorld, fieldPath: string, expectedValue: string) {

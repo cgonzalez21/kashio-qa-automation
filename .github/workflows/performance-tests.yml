@@ -10,8 +10,7 @@ on:
         type: choice
         options: [load, stress, spike, journey, all]
   schedule:
-    # Sundays at 02:17 UTC, away from the nightly functional regression and off the top of
-    # the hour, when GitHub's scheduler is busiest.
+    # Sundays 02:17 UTC, away from the nightly functional regression.
     - cron: '17 2 * * 0'
 
 # Performance runs never overlap: parallel runs would distort each other's measurements.
@@ -42,9 +41,7 @@ jobs:
       - name: Set up k6
         uses: grafana/setup-k6-action@v1
 
-      # Each test runs and records its result even if a previous one failed. Exit code 108
-      # means the target's bot protection refused the load generator: that run is reported
-      # as blocked, not as a performance failure. Any other error fails the job at the end.
+      # Exit code 108 means the target's bot protection blocked k6: reported, not counted as a failure.
       - name: Run the performance tests
         run: |
           run_test() {
@@ -58,7 +55,6 @@ jobs:
               failed="$failed $1"
             fi
           }
-          # Results committed from local runs are removed so the summary shows only this run.
           rm -f performance/results/*-summary.json
           failed=""
           case "$TEST_TYPE" in
@@ -70,8 +66,7 @@ jobs:
           esac
           echo "FAILED_TESTS=$failed" >> "$GITHUB_ENV"
 
-      # The stress test creates real users in GoRest. They are removed even when the test
-      # fails, so a run never leaves test data behind in the shared account.
+      # Always runs: the stress test must not leave users in the shared GoRest account.
       - name: Delete the users created by the stress test
         if: always() && (env.TEST_TYPE == 'stress' || env.TEST_TYPE == 'all')
         run: node scripts/cleanup-gorest-test-users.js

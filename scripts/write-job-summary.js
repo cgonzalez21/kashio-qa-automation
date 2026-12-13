@@ -1,5 +1,3 @@
-// Prints a Markdown summary of the Cucumber JSON report for the GitHub Actions job page:
-// totals, duration, and the scenarios that failed or only passed after a retry.
 const fs = require('node:fs');
 
 const REPORT_PATH = 'reports/cucumber-report.json';

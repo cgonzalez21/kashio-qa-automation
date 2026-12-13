@@ -2,8 +2,6 @@ import { When, type DataTable } from '@cucumber/cucumber';
 import { buildPayload } from '../Utilities/payloadBuilder';
 import type { ApiWorld, FakeStoreResource } from '../Utilities/support/world';
 
-// CRUD steps shared by every FakeStore resource (products, carts, users).
-
 When('I request the list of {resource}', async function (this: ApiWorld, resource: FakeStoreResource) {
   this.response = await this.fakeStoreResource(resource).list();
 });
