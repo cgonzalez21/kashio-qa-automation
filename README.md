@@ -202,6 +202,10 @@ Lo implementado:
 
 - Pull request (solo `@smoke`, 39 escenarios): [PR #1](https://github.com/cgonzalez21/kashio-qa-automation/pull/1)
 - Push a `develop` y a `main` (regresión, 134 escenarios): [historial de API Tests](https://github.com/cgonzalez21/kashio-qa-automation/actions/workflows/api-tests.yml)
+- Programada (regresión, 134 escenarios): [ejecución por cron](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49090058575)
+- Performance programada (load, spike, journey y stress, con limpieza de datos): [ejecución semanal](https://github.com/cgonzalez21/kashio-qa-automation/actions/runs/49126884347)
+
+GitHub no garantiza la hora de las ejecuciones programadas: en la verificación ambas arrancaron con horas de retraso. Por eso los cron usan el minuto 17 y no el 0, y ninguna prueba depende de la hora exacta.
 
 ### 1. ¿Cómo harías para ejecutar solo Smoke en PR y Regression nightly?
 
@@ -350,7 +354,7 @@ Además, lo que se mide es Cloudflare más la red más el servidor, no el servid
 
 Ya están integradas en [`performance-tests.yml`](.github/workflows/performance-tests.yml):
 
-- **Manual** con selector (`load`, `stress`, `spike`, `journey`, `all`) y **programada** los domingos a las 02:00 UTC, lejos de la regresión nocturna.
+- **Manual** con selector (`load`, `stress`, `spike`, `journey`, `all`) y **programada** los domingos a las 02:17 UTC, lejos de la regresión nocturna.
 - **Umbrales como criterio de aceptación:** k6 termina con error si se cruza un umbral y el job falla.
 - **Sin solapamiento:** `concurrency` impide dos ejecuciones a la vez, que se distorsionarían entre sí.
 - **Protecciones:** si más de la mitad de las peticiones fallan, la prueba se aborta; si la protección anti-bots bloquea al generador, la ejecución se reporta como "bloqueada", no como fallo de rendimiento.
