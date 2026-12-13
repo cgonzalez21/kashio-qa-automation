@@ -9,7 +9,6 @@ import { GoRestUsersApi } from '../../PageObject/Api/gorest/GoRestUsersApi';
 import { config } from '../config';
 import { HttpClient, type ApiResponse } from '../httpClient';
 
-/** Key under which steps store the last payload they sent, to compare it with the response. */
 export const SENT_PAYLOAD_KEY = 'payload';
 
 export type FakeStoreResource = 'products' | 'carts' | 'users';
@@ -22,14 +21,9 @@ interface FakeStoreApis {
   auth: AuthApi;
 }
 
-/**
- * Cucumber context: lives for one scenario and shares the last response,
- * dynamic data (created ids) and the API Objects between steps.
- */
 export class ApiWorld extends World {
   requestContext!: APIRequestContext;
   fakeStore!: FakeStoreApis;
-  /** Ids of GoRest users created by the scenario, deleted in the After hook. */
   readonly goRestUserIdsToCleanUp: number[] = [];
 
   private lastResponse?: ApiResponse;
@@ -39,7 +33,6 @@ export class ApiWorld extends World {
     super(options);
   }
 
-  /** Called from the Before hook, once the HTTP context exists. */
   initializeApis(requestContext: APIRequestContext): void {
     this.requestContext = requestContext;
     const fakeStoreClient = this.buildHttpClient(config.fakeStoreBaseUrl);
@@ -51,23 +44,19 @@ export class ApiWorld extends World {
     };
   }
 
-  /** The API Object of a resource named in a step; steps only need its shared CRUD operations. */
   fakeStoreResource(resource: FakeStoreResource): BaseApi<unknown> {
     return this.fakeStore[resource];
   }
 
-  /** Stores the payload a step is about to send, so a later step can compare it with the response. */
   rememberSentPayload<TPayload>(payload: TPayload): TPayload {
     this.remember(SENT_PAYLOAD_KEY, payload);
     return payload;
   }
 
-  /** Adds a note to the scenario in the HTML report. */
   note(message: string): void {
     this.attach(message, 'text/plain');
   }
 
-  /** Built on demand so only GoRest scenarios require the token. */
   goRestUsers(credentials: GoRestCredentials = 'valid', baseUrl = config.goRestBaseUrl): GoRestUsersApi {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     const authorization = this.buildGoRestAuthorization(credentials);

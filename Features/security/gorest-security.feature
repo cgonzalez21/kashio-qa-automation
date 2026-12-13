@@ -21,8 +21,7 @@ Feature: GoRest - Authentication, authorization and transport security
       | basic-scheme | QA User | male   | active   | basic.scheme  | Invalid token         |
       | schemeless   | QA User | female | inactive | no.scheme     | Invalid token         |
 
-  # Authorization: a user created with our token is private to it. An anonymous client
-  # gets 404 (the resource is hidden, so its existence is not leaked) and the data is intact.
+  # A user created with our token is private: an anonymous client gets 404 and the data is intact.
   @regression @negative @authorization @write
   Scenario Outline: An anonymous client cannot <action> a user owned by another token
     Given a unique email with prefix "<emailPrefix>" stored as "email"

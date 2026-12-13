@@ -1,7 +1,4 @@
-/**
- * Compares only the fields present in `expected` against `actual`, recursively.
- * Returns one message per mismatch; empty when `actual` contains `expected`.
- */
+// Compares only the fields present in `expected`; extra fields in `actual` are ignored.
 export function findSubsetMismatches(expected: unknown, actual: unknown, path = ''): string[] {
   if (expected !== null && typeof expected === 'object') {
     if (actual === null || typeof actual !== 'object') {

@@ -1,6 +1,3 @@
-// Stress test: POST /users on GoRest with load growing past normal levels.
-// Goal: find the point where the error rate exceeds 5 %, measure how response time
-// degrades and confirm how the API applies rate limiting.
 import { check, sleep } from 'k6';
 import exec from 'k6/execution';
 import http from 'k6/http';

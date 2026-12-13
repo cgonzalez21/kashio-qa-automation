@@ -9,17 +9,11 @@ interface EnvironmentSettings {
   goRestBaseUrl: string;
   requestTimeoutMs: number;
   requestRetries: number;
-  /** Cucumber tag expression always applied in this environment (read by cucumber.js). */
   tagFilter: string;
 }
 
-// One JSON file per environment (dev, qa, staging, prod). Supporting a new environment means
-// adding a file here, with no code changes. Both public APIs expose a single host, so the
-// URLs match today; what differs is how strict and how safe each environment must be:
-// - dev: short timeout and one retry, for fast feedback while developing.
-// - qa and staging: full regression with the standard timeout and retries.
-// - prod: read-only. Its tagFilter excludes every scenario tagged @write, so a run can
-//   never create, change or delete production data, whatever tags are requested.
+// One JSON file per environment; adding one needs no code changes.
+// prod is read-only: its tagFilter ("not @write") excludes every scenario that writes data.
 const ENVIRONMENTS_DIRECTORY = path.join(__dirname, 'environments');
 const DEFAULT_ENVIRONMENT = 'qa';
 const REQUIRED_SETTINGS: ReadonlyArray<keyof EnvironmentSettings> = [
@@ -39,7 +33,6 @@ function loadEnvironmentSettings(environmentName: string): EnvironmentSettings {
     throw new Error(`TEST_ENV="${environmentName}" is not valid. Use one of: ${available}`);
   }
   const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')) as Partial<EnvironmentSettings>;
-  // Fails at start-up with the name of the missing key, instead of later with "undefined/products".
   const missingKeys = REQUIRED_SETTINGS.filter((key) => settings[key] === undefined || settings[key] === '');
   if (missingKeys.length > 0) {
     throw new Error(`${settingsPath} is missing: ${missingKeys.join(', ')}`);

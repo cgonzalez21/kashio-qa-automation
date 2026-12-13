@@ -4,18 +4,16 @@ import { formatHttpLog } from './logger';
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export interface RequestOptions {
-  /** Object sent as JSON, or a string to send the body as-is (negative cases). */
+  /** A string is sent as-is, for malformed-body cases. */
   body?: unknown;
   headers?: Record<string, string>;
   queryParams?: Record<string, string | number>;
-  /** Set to 0 to inspect a redirect response instead of following it. */
   maxRedirects?: number;
 }
 
 export interface ApiResponse<TBody = unknown> {
   status: number;
   headers: Record<string, string>;
-  /** Parsed JSON when the response is valid JSON; otherwise the original text. */
   body: TBody;
   rawBody: string;
   durationMs: number;
@@ -25,9 +23,7 @@ export type LogSink = (message: string) => void | Promise<void>;
 
 export interface HttpClientOptions {
   baseUrl: string;
-  /** Time limit of a single attempt. */
   timeoutMs: number;
-  /** Extra attempts after a network failure, for idempotent methods only. */
   retries: number;
   defaultHeaders?: Record<string, string>;
 }
@@ -35,12 +31,7 @@ export interface HttpClientOptions {
 const IDEMPOTENT_METHODS: ReadonlySet<HttpMethod> = new Set(['GET', 'PUT', 'DELETE']);
 const RETRY_BACKOFF_MS = 500;
 
-/**
- * Single HTTP client of the project: wraps Playwright's APIRequestContext,
- * logs every request/response and retries only network failures on idempotent methods.
- * POST and PATCH are never retried: repeating them could create or change data twice.
- * Its settings are injected, so the client does not depend on global configuration.
- */
+// Retries only network failures, and only on idempotent methods: repeating a POST could create data twice.
 export class HttpClient {
   constructor(
     private readonly requestContext: APIRequestContext,
@@ -81,7 +72,6 @@ export class HttpClient {
         await this.logSink(
           formatHttpLog({
             method,
-            // The URL the server answered, so query parameters are part of the evidence.
             url: response.url(),
             requestHeaders: headers,
             requestBody: options.body,
