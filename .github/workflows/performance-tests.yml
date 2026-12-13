@@ -41,7 +41,9 @@ jobs:
       - name: Set up k6
         uses: grafana/setup-k6-action@v1
 
-      # Exit code 108 means the target's bot protection blocked k6: reported, not counted as a failure.
+      # Exit 108: bot protection blocked k6 (reported, not a failure). Exit 99 in the stress
+      # test: thresholds crossed, which is the breaking point it looks for (a finding, not a failure).
+      # Exit 99 elsewhere means an SLO was missed and fails the job.
       - name: Run the performance tests
         run: |
           run_test() {
@@ -51,6 +53,8 @@ jobs:
             echo "::endgroup::"
             if [ "$code" -eq 108 ]; then
               echo "::warning::$1 was blocked by the target's bot protection; no performance data was collected."
+            elif [ "$code" -eq 99 ] && [ "$1" = stress-test-users ]; then
+              echo "::notice::$1 found the breaking point (error rate above 5 %); see the results summary."
             elif [ "$code" -ne 0 ]; then
               failed="$failed $1"
             fi
