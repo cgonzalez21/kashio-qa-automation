@@ -75,16 +75,21 @@ jobs:
       - name: Run the unit tests of the helpers
         run: npm run test:unit
 
-      # Pull requests get fast feedback with smoke; pushes and the nightly run the full regression.
+      # Branch strategy: develop integrates every merge and gets the full regression; main
+      # receives code that already passed it on develop, so a push there only confirms the
+      # promotion with smoke, and main gets its full regression from the nightly schedule
+      # (scheduled runs always use the default branch, main).
       - name: Select the tags to run
         env:
           EVENT_NAME: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
           REQUESTED_TAGS: ${{ inputs.tags }}
         run: |
-          case "$EVENT_NAME" in
-            workflow_dispatch) tags="$REQUESTED_TAGS" ;;
-            pull_request)      tags="@smoke" ;;
-            *)                 tags="@regression" ;;
+          case "$EVENT_NAME:$BRANCH" in
+            workflow_dispatch:*) tags="$REQUESTED_TAGS" ;;
+            pull_request:*)      tags="@smoke" ;;
+            push:main)           tags="@smoke" ;;
+            *)                   tags="@regression" ;;
           esac
           # The token is missing on pull requests from forks and on environments without
           # the secret configured; GoRest is skipped there instead of failing the run.
